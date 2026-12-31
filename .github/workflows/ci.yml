@@ -17,7 +17,34 @@ concurrency:
 
 jobs:
   verify:
-    name: Analyze, test, validate, and build
+    name: Format, analyze, and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter
+        uses: ./.github/actions/setup-flutter
+
+      - name: Prepare Firebase placeholder
+        run: cp lib/firebase_options.example.dart lib/firebase_options.dart
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Verify Dart formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze Dart code
+        run: flutter analyze
+
+      - name: Run Flutter tests
+        run: flutter test
+
+  android:
+    name: Build Android debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -32,11 +59,7 @@ jobs:
           java-version: "17"
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.47.2
-          cache: true
+        uses: ./.github/actions/setup-flutter
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -44,7 +67,6 @@ jobs:
           python-version: "3.13"
 
       - name: Prepare CI-only Android configuration
-        shell: bash
         run: |
           cp lib/firebase_options.example.dart lib/firebase_options.dart
           python -c 'import json; from pathlib import Path; data={"project_info":{"project_number":"1234567890","project_id":"autodentifyr-ci","storage_bucket":"autodentifyr-ci.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:1234567890:android:0000000000000000","android_client_info":{"package_name":"com.vineetsarpal.autodentifyr"}},"oauth_client":[],"api_key":[{"current_key":"ci-placeholder-not-a-real-key"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}; Path("android/app/google-services.json").write_text(json.dumps(data), encoding="utf-8")'
@@ -58,15 +80,6 @@ jobs:
 
       - name: Install Flutter dependencies
         run: flutter pub get
-
-      - name: Verify Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib test
-
-      - name: Analyze Dart code
-        run: flutter analyze
-
-      - name: Run Flutter tests
-        run: flutter test
 
       - name: Build Android debug APK
         run: flutter build apk --debug
