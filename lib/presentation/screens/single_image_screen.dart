@@ -76,9 +76,9 @@ class _SingleImageScreenState extends State<SingleImageScreen> {
         return;
       }
       _yolo = YOLO(modelPath: _modelPath!, task: ModelType.detect.task);
-      await _yolo.loadModel();
-      // loadModel registers a lazy instance; compile it before enabling input.
-      await _yolo.predictorInstance();
+      if (!await _yolo.loadModel()) {
+        throw StateError('Damage model failed to load.');
+      }
       if (mounted) setState(() => _isModelReady = true);
     } catch (e) {
       if (mounted) {

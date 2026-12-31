@@ -20,6 +20,7 @@ Future<void> main() async {
     await yolo.loadModel();
     final result = await yolo.predict(
       img.encodePng(img.Image(width: 64, height: 64)),
+      iouThreshold: photoIouThreshold,
     );
     if (result['boxes'] is! List) throw StateError('Missing prediction boxes');
     status = 'PASS';

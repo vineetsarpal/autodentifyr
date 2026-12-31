@@ -194,7 +194,7 @@ class YoloEvidenceInferenceService implements EvidenceInferenceService {
        _createYolo = createYolo ?? _createIsolatedYolo;
 
   static String get runtimeIdentifier =>
-      'ultralytics_yolo-0.6.16/${defaultTargetPlatform.name.toLowerCase()}';
+      'ultralytics_yolo-0.9.9/${defaultTargetPlatform.name.toLowerCase()}';
 
   final ModelManager _modelManager;
   final YOLO Function(String modelPath) _createYolo;
@@ -264,7 +264,6 @@ class YoloEvidenceInferenceService implements EvidenceInferenceService {
       if (!await yolo.loadModel()) {
         throw StateError('Damage model failed to load.');
       }
-      await yolo.predictorInstance();
     } catch (error, stackTrace) {
       try {
         await yolo.dispose();
