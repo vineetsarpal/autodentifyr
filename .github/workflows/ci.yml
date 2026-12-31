@@ -58,6 +58,16 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Enable Gradle build cache
+        run: |
+          mkdir -p "$HOME/.gradle"
+          echo 'org.gradle.caching=true' >> "$HOME/.gradle/gradle.properties"
+
       - name: Set up Flutter
         uses: ./.github/actions/setup-flutter
 
