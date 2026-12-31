@@ -10,7 +10,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  image_picker: ^0.8.7
+  image_picker: ^1.2.4
   path_provider: ^2.0.0
   archive: ^4.8.3
   http: ^1.0.0
@@ -22,7 +22,7 @@ dependencies:
   flutter_bloc: ^9.1.1
   share_plus: ^13.3.0
   flutter_file_dialog: ^3.3.2
-  open_filex: ^4.7.0
+  open_filex: ^5.0.0
 
   # ultralytics_yolo:
   #   path: ../
