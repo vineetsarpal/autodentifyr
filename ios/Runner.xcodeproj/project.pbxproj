@@ -172,6 +172,7 @@
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
+				4BEA4B21DA7C4216883F26ED /* Register Google Sign-In URL scheme */,
 			);
 			buildRules = (
 			);
@@ -277,6 +278,24 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build";
+		};
+		4BEA4B21DA7C4216883F26ED /* Register Google Sign-In URL scheme */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${SRCROOT}/Runner/GoogleService-Info.plist",
+				"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}",
+				"${SRCROOT}/register_google_sign_in.sh",
+			);
+			name = "Register Google Sign-In URL scheme";
+			outputPaths = (
+				"${DERIVED_FILE_DIR}/google-sign-in.stamp",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SCRIPT_INPUT_FILE_2\"";
 		};
 /* End PBXShellScriptBuildPhase section */
 

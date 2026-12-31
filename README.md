@@ -57,7 +57,7 @@ lib/
 3.  **Firebase Configuration**:
     This project requires Firebase for authentication. You must provide your own configuration files:
     - **Android**: Place `google-services.json` in `android/app/`.
-    - **iOS**: Place `GoogleService-Info.plist` in `ios/Runner/`.
+    - **iOS**: Enable Google sign-in in Firebase Authentication, then download a fresh `GoogleService-Info.plist` for the iOS app and place it in `ios/Runner/`. Check that it contains `CLIENT_ID` and `REVERSED_CLIENT_ID`. Xcode registers the callback URL scheme automatically at build time.
     - **Dart**: Create `lib/firebase_options.dart` (see `lib/firebase_options.example.dart` for reference).
 
 4.  **Model Setup**:
