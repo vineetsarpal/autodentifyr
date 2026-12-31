@@ -218,7 +218,10 @@ class YoloEvidenceInferenceService implements EvidenceInferenceService {
 
   Future<EvidenceInferenceResult> _analyze(Uint8List bytes) async {
     final loaded = _loadedModel ??= await _loadModel();
-    final result = await loaded.yolo.predict(bytes);
+    final result = await loaded.yolo.predict(
+      bytes,
+      iouThreshold: photoIouThreshold,
+    );
     final rawDetections = result['detections'] ?? result['boxes'];
     final detections = rawDetections is List
         ? MapConverter.convertMapsList(rawDetections)

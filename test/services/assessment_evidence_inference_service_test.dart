@@ -81,7 +81,7 @@ void main() {
         expect(load['numItemsThreshold'], 30);
         final predict = instanceCalls[2].arguments as Map;
         expect(predict.containsKey('confidenceThreshold'), false);
-        expect(predict.containsKey('iouThreshold'), false);
+        expect(predict['iouThreshold'], 0.7);
       },
     );
     test(
@@ -101,7 +101,7 @@ void main() {
         expect(yolo.loads, 1);
         expect(yolo.warmups, 1);
         expect(yolo.inputs, [same(bytes), same(bytes)]);
-        expect(yolo.thresholds, [(null, null), (null, null)]);
+        expect(yolo.thresholds, [(null, 0.7), (null, 0.7)]);
         expect(result.annotatedImageBytes, [9]);
         final observation = result.observations.single;
         expect(observation.rawClass, 'doorouter-dent');
