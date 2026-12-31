@@ -94,7 +94,10 @@ class _SingleImageScreenState extends State<SingleImageScreen> {
 
     try {
       final bytes = await file.readAsBytes();
-      final result = await _yolo.predict(bytes);
+      final result = await _yolo.predict(
+        bytes,
+        iouThreshold: photoIouThreshold,
+      );
 
       if (mounted) {
         final detections = result['boxes'] is List

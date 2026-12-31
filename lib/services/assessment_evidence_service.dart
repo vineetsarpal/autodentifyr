@@ -193,7 +193,7 @@ class YoloEvidenceInferenceService implements EvidenceInferenceService {
   }) : _modelManager = modelManager ?? ModelManager(),
        _createYolo = createYolo ?? _createIsolatedYolo;
 
-  static const runtimeIdentifier = 'ultralytics_yolo-0.6.14/android';
+  static const runtimeIdentifier = 'ultralytics_yolo-0.6.16/android';
 
   final ModelManager _modelManager;
   final YOLO Function(String modelPath) _createYolo;
@@ -218,7 +218,10 @@ class YoloEvidenceInferenceService implements EvidenceInferenceService {
 
   Future<EvidenceInferenceResult> _analyze(Uint8List bytes) async {
     final loaded = _loadedModel ??= await _loadModel();
-    final result = await loaded.yolo.predict(bytes);
+    final result = await loaded.yolo.predict(
+      bytes,
+      iouThreshold: photoIouThreshold,
+    );
     final rawDetections = result['detections'] ?? result['boxes'];
     final detections = rawDetections is List
         ? MapConverter.convertMapsList(rawDetections)

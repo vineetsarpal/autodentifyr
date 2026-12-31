@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:autodentifyr/models/models.dart';
 import 'package:autodentifyr/services/assessment_evidence_service.dart';
@@ -10,6 +11,19 @@ import 'package:ultralytics_yolo/yolo.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   group('YoloEvidenceInferenceService', () {
+    test('runtime identifier matches the locked ultralytics_yolo version', () {
+      final lockfile = File('pubspec.lock').readAsLinesSync().join('\n');
+      final version = RegExp(
+        r'^  ultralytics_yolo:\n(?:    .*\n)*?    version: "([^"]+)"',
+        multiLine: true,
+      ).firstMatch(lockfile)?.group(1);
+      expect(version, isNotNull, reason: 'Missing ultralytics_yolo version');
+      expect(
+        YoloEvidenceInferenceService.runtimeIdentifier,
+        'ultralytics_yolo-$version/android',
+      );
+    });
+
     test(
       'real YOLO routes owned lifecycle through an isolated native instance',
       () async {
@@ -67,7 +81,7 @@ void main() {
         expect(load['numItemsThreshold'], 30);
         final predict = instanceCalls[2].arguments as Map;
         expect(predict.containsKey('confidenceThreshold'), false);
-        expect(predict.containsKey('iouThreshold'), false);
+        expect(predict['iouThreshold'], 0.7);
       },
     );
     test(
@@ -87,7 +101,7 @@ void main() {
         expect(yolo.loads, 1);
         expect(yolo.warmups, 1);
         expect(yolo.inputs, [same(bytes), same(bytes)]);
-        expect(yolo.thresholds, [(null, null), (null, null)]);
+        expect(yolo.thresholds, [(null, 0.7), (null, 0.7)]);
         expect(result.annotatedImageBytes, [9]);
         final observation = result.observations.single;
         expect(observation.rawClass, 'doorouter-dent');
