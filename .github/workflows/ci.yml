@@ -15,9 +15,12 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  FLUTTER_VERSION: 3.47.2
+
 jobs:
   verify:
-    name: Analyze, test, validate, and build
+    name: Format, analyze, and test
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -25,36 +28,15 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up Java
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "17"
-
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.2
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.13"
-
-      - name: Prepare CI-only Android configuration
-        shell: bash
-        run: |
-          cp lib/firebase_options.example.dart lib/firebase_options.dart
-          python -c 'import json; from pathlib import Path; data={"project_info":{"project_number":"1234567890","project_id":"autodentifyr-ci","storage_bucket":"autodentifyr-ci.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:1234567890:android:0000000000000000","android_client_info":{"package_name":"com.vineetsarpal.autodentifyr"}},"oauth_client":[],"api_key":[{"current_key":"ci-placeholder-not-a-real-key"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}; Path("android/app/google-services.json").write_text(json.dumps(data), encoding="utf-8")'
-          keytool -genkeypair -keystore /tmp/autodentifyr-ci.jks -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
-          printf '%s\n' \
-            'storePassword=android' \
-            'keyPassword=android' \
-            'keyAlias=androiddebugkey' \
-            'storeFile=/tmp/autodentifyr-ci.jks' \
-            > android/key.properties
+      - name: Prepare Firebase placeholder
+        run: cp lib/firebase_options.example.dart lib/firebase_options.dart
 
       - name: Install Flutter dependencies
         run: flutter pub get
@@ -68,5 +50,101 @@ jobs:
       - name: Run Flutter tests
         run: flutter test
 
+  android:
+    name: Build Android debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          # Include both parents of GitHub's PR merge commit.
+          fetch-depth: 2
+
+      - name: Check for documentation-only changes
+        if: github.event_name == 'pull_request'
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # Treat renames as deletion plus addition. Build if the diff fails.
+          if git diff --no-renames --name-only -z "$BASE_SHA" HEAD -- > "$RUNNER_TEMP/paths"; then
+            while IFS= read -r -d '' file; do
+              case "$file" in
+                *.md|docs/*|LICENSE) ;;
+                *) exit 0 ;;
+              esac
+            done < "$RUNNER_TEMP/paths"
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Java
+        if: steps.changes.outputs.docs_only != 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Restore Gradle cache
+        if: steps.changes.outputs.docs_only != 'true'
+        id: gradle-cache
+        uses: actions/cache/restore@v6
+        with:
+          # Leave the Gradle distribution out to keep the cache small.
+          path: ~/.gradle/caches
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.lock', 'android/**/*.gradle', 'android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Enable Gradle build cache
+        if: steps.changes.outputs.docs_only != 'true'
+        run: |
+          mkdir -p "$HOME/.gradle"
+          echo 'org.gradle.caching=true' >> "$HOME/.gradle/gradle.properties"
+
+      - name: Set up Flutter
+        if: steps.changes.outputs.docs_only != 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Set up Python
+        if: steps.changes.outputs.docs_only != 'true'
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Prepare CI-only Android configuration
+        if: steps.changes.outputs.docs_only != 'true'
+        run: |
+          cp lib/firebase_options.example.dart lib/firebase_options.dart
+          python -c 'import json; from pathlib import Path; data={"project_info":{"project_number":"1234567890","project_id":"autodentifyr-ci","storage_bucket":"autodentifyr-ci.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:1234567890:android:0000000000000000","android_client_info":{"package_name":"com.vineetsarpal.autodentifyr"}},"oauth_client":[],"api_key":[{"current_key":"ci-placeholder-not-a-real-key"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}; Path("android/app/google-services.json").write_text(json.dumps(data), encoding="utf-8")'
+          keytool -genkeypair -keystore /tmp/autodentifyr-ci.jks -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          printf '%s\n' \
+            'storePassword=android' \
+            'keyPassword=android' \
+            'keyAlias=androiddebugkey' \
+            'storeFile=/tmp/autodentifyr-ci.jks' \
+            > android/key.properties
+
+      - name: Install Flutter dependencies
+        if: steps.changes.outputs.docs_only != 'true'
+        run: flutter pub get
+
       - name: Build Android debug APK
+        if: steps.changes.outputs.docs_only != 'true'
         run: flutter build apk --debug
+
+      - name: Stop Gradle daemon
+        if: success() && steps.changes.outputs.docs_only != 'true' && github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        run: ./android/gradlew --stop
+
+      - name: Save Gradle cache
+        if: success() && steps.changes.outputs.docs_only != 'true' && github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.gradle/caches
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
