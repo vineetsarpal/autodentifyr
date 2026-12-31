@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>AutoDentifyr uses your camera to detect and document vehicle damage.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose vehicle photos to analyse for damage.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
