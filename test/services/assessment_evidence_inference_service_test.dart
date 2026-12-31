@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:autodentifyr/models/models.dart';
 import 'package:autodentifyr/services/assessment_evidence_service.dart';
 import 'package:autodentifyr/services/model_manager.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ultralytics_yolo/yolo.dart';
@@ -11,18 +12,40 @@ import 'package:ultralytics_yolo/yolo.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   group('YoloEvidenceInferenceService', () {
-    test('runtime identifier matches the locked ultralytics_yolo version', () {
-      final lockfile = File('pubspec.lock').readAsLinesSync().join('\n');
-      final version = RegExp(
-        r'^  ultralytics_yolo:\n(?:    .*\n)*?    version: "([^"]+)"',
-        multiLine: true,
-      ).firstMatch(lockfile)?.group(1);
-      expect(version, isNotNull, reason: 'Missing ultralytics_yolo version');
-      expect(
-        YoloEvidenceInferenceService.runtimeIdentifier,
-        'ultralytics_yolo-$version/android',
+    for (final (platform, suffix) in [
+      (TargetPlatform.android, 'android'),
+      (TargetPlatform.iOS, 'ios'),
+    ]) {
+      test(
+        'runtime identifier matches locked ultralytics_yolo on $suffix',
+        () async {
+          final previous = debugDefaultTargetPlatformOverride;
+          addTearDown(() => debugDefaultTargetPlatformOverride = previous);
+          debugDefaultTargetPlatformOverride = platform;
+
+          final lockfile = File('pubspec.lock').readAsLinesSync().join('\n');
+          final version = RegExp(
+            r'^  ultralytics_yolo:\n(?:    .*\n)*?    version: "([^"]+)"',
+            multiLine: true,
+          ).firstMatch(lockfile)?.group(1);
+          expect(
+            version,
+            isNotNull,
+            reason: 'Missing ultralytics_yolo version',
+          );
+          final service = YoloEvidenceInferenceService(
+            modelManager: _ModelManager(),
+            createYolo: (_) => _Yolo(),
+          );
+          addTearDown(service.dispose);
+          final result = await service.analyze(Uint8List.fromList([1]));
+          expect(
+            result.observations.single.runtimeIdentifier,
+            'ultralytics_yolo-$version/$suffix',
+          );
+        },
       );
-    });
+    }
 
     test(
       'real YOLO routes owned lifecycle through an isolated native instance',

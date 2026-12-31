@@ -13,7 +13,6 @@ dependencies:
   image_picker: ^1.2.4
   path_provider: ^2.0.0
   archive: ^4.8.3
-  http: ^1.0.0
   ultralytics_yolo: ^0.6.3
   firebase_core: ^4.4.0
   firebase_auth: ^6.1.4

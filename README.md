@@ -66,7 +66,9 @@ lib/
     To set up the app, download the model, rename it to `best`, and place it in the appropriate directory:
 
     - **Android**: Place your `best.tflite` model in `android/app/src/main/assets`.
-    - **iOS**: Open `ios/Runner.xcworkspace` in Xcode, then drag and drop your `best.mlpackage` folder into the `Runner` folder.
+    - **iOS**: Copy the complete Core ML package to `ios/Runner/best.mlpackage`. The Runner target already references it and Xcode compiles it into `best.mlmodelc`. The iOS build fails if the package is missing. No manual Xcode setup is needed for the model.
+
+    Both platforms use local models. The app does not download missing models.
 
 5.  **Run the app**:
     ```bash
