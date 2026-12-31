@@ -18,7 +18,9 @@ import 'package:autodentifyr/presentation/widgets/photo_detections_button.dart';
 
 /// A screen for analyzing damage from uploaded images
 class SingleImageScreen extends StatefulWidget {
-  const SingleImageScreen({super.key});
+  const SingleImageScreen({super.key, this.modelManager});
+
+  final ModelManager? modelManager;
 
   @override
   State<SingleImageScreen> createState() => _SingleImageScreenState();
@@ -33,7 +35,7 @@ class _SingleImageScreenState extends State<SingleImageScreen> {
   String? _modelPath;
   bool _isModelReady = false;
   bool _isProcessing = false;
-  late final ModelManager _modelManager;
+  String? _modelError;
 
   // Price estimation mapping (synced with camera mode)
   static const Map<String, double> _priceMap = {
@@ -56,15 +58,23 @@ class _SingleImageScreenState extends State<SingleImageScreen> {
   @override
   void initState() {
     super.initState();
-    _modelManager = ModelManager();
     _initializeYOLO();
   }
 
   /// Initializes the YOLO model for inference
   Future<void> _initializeYOLO() async {
     try {
-      _modelPath = await _modelManager.getModelPath(ModelType.detect);
-      if (_modelPath == null) return;
+      _modelPath = await (widget.modelManager ?? ModelManager()).getModelPath(
+        ModelType.detect,
+      );
+      if (!mounted) return;
+      if (_modelPath == null) {
+        setState(
+          () => _modelError =
+              'Damage model is unavailable. Photo analysis cannot start.',
+        );
+        return;
+      }
       _yolo = YOLO(modelPath: _modelPath!, task: ModelType.detect.task);
       await _yolo.loadModel();
       // loadModel registers a lazy instance; compile it before enabling input.
@@ -76,7 +86,7 @@ class _SingleImageScreenState extends State<SingleImageScreen> {
           e,
           'Failed to load model $_modelPath for task ${ModelType.detect.task.name}',
         );
-        _showSnackBar('Error loading model: ${error.message}');
+        setState(() => _modelError = 'Error loading model: ${error.message}');
       }
     }
   }
@@ -222,7 +232,7 @@ class _SingleImageScreenState extends State<SingleImageScreen> {
           if (_processedImageBytes != null) _buildMoreActions(),
         ],
       ),
-      floatingActionButton: _processedImageBytes != null
+      floatingActionButton: _processedImageBytes != null || _modelError != null
           ? null
           : FloatingActionButton.extended(
               onPressed: _isModelReady && !_isProcessing
@@ -247,10 +257,14 @@ class _SingleImageScreenState extends State<SingleImageScreen> {
           ),
           const SizedBox(height: 24),
           Text(
-            _isModelReady ? 'Select an image to analyze' : 'Loading model...',
+            _modelError ??
+                (_isModelReady
+                    ? 'Select an image to analyze'
+                    : 'Loading model...'),
+            textAlign: TextAlign.center,
             style: const TextStyle(color: AppPalette.greyColor, fontSize: 18),
           ),
-          if (!_isModelReady) ...[
+          if (!_isModelReady && _modelError == null) ...[
             const SizedBox(height: 16),
             const CircularProgressIndicator(color: AppPalette.appGreen),
           ],

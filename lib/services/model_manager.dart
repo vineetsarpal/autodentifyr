@@ -1,27 +1,16 @@
 import 'dart:io';
 import 'package:archive/archive.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show FlutterError, visibleForTesting;
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:ultralytics_yolo/utils/map_converter.dart';
 import 'package:ultralytics_yolo/config/channel_config.dart';
 import 'package:autodentifyr/models/models.dart';
 import 'model_path_cache.dart';
 
-/// Manages YOLO model loading, downloading, and caching.
-///
-/// This class handles:
-/// - Checking for existing models in the app bundle
-/// - Downloading models from the Ultralytics GitHub releases
-/// - Extracting and caching models locally
-/// - Platform-specific model path management
+/// Resolves bundled and locally cached YOLO models.
 class ModelManager {
   static final _modelPaths = ModelPathCache();
-
-  /// Base URL for downloading model files from GitHub releases
-  static const String _modelDownloadBaseUrl =
-      'https://github.com/ultralytics/yolo-flutter-app/releases/download/v0.0.0';
 
   static final MethodChannel _channel =
       ChannelConfig.createSingleImageChannel();
@@ -35,10 +24,6 @@ class ModelManager {
   /// Callback for status message updates
   final void Function(String message)? onStatusUpdate;
 
-  /// Creates a new ModelManager instance
-  ///
-  /// [onDownloadProgress] is called with progress updates during model downloads
-  /// [onStatusUpdate] is called with status messages during model operations
   ModelManager({this.onDownloadProgress, this.onStatusUpdate});
 
   /// Gets the appropriate model path for the current platform and model type.
@@ -86,8 +71,14 @@ class ModelManager {
       }
       await modelDir.delete(recursive: true);
     }
-    _updateStatus('Downloading ${modelType.modelName} model...');
-    return _downloadIOSModel(modelType);
+    try {
+      final zipData = await rootBundle.load(
+        'assets/models/${modelType.modelName}.mlpackage.zip',
+      );
+      return await extractModelZip(Uint8List.sublistView(zipData), modelDir);
+    } on FlutterError {
+      return null;
+    }
   }
 
   /// Check if a model exists in the iOS bundle
@@ -105,20 +96,6 @@ class ModelManager {
     }
   }
 
-  /// Download iOS model (.mlpackage format) or extract from assets
-  Future<String?> _downloadIOSModel(ModelType modelType) async {
-    final dir = await getApplicationDocumentsDirectory();
-    final modelDir = Directory('${dir.path}/${modelType.modelName}.mlpackage');
-    if (await modelDir.exists()) return modelDir.path;
-    try {
-      final zipData = await rootBundle.load(
-        'assets/models/${modelType.modelName}.mlpackage.zip',
-      );
-      return await extractModelZip(zipData.buffer.asUint8List(), modelDir);
-    } catch (_) {}
-    return await _downloadAndExtract(modelType, modelDir, '.mlpackage.zip');
-  }
-
   /// Gets the Android model path (.tflite format)
   Future<String?> _getAndroidModelPath(ModelType modelType) async {
     final bundledName = '${modelType.modelName}.tflite';
@@ -134,39 +111,7 @@ class ModelManager {
     // Check local storage
     final dir = await getApplicationDocumentsDirectory();
     final modelFile = File('${dir.path}/$bundledName');
-    if (await modelFile.exists()) return modelFile.path;
-
-    // Download if not found
-    _updateStatus('Downloading ${modelType.modelName} model...');
-    final bytes = await _downloadFile('$_modelDownloadBaseUrl/$bundledName');
-    if (bytes != null && bytes.isNotEmpty) {
-      await modelFile.writeAsBytes(bytes);
-      return modelFile.path;
-    }
-    return null;
-  }
-
-  /// Helper method to download file with progress tracking
-  Future<List<int>?> _downloadFile(String url) async {
-    try {
-      final client = http.Client();
-      final request = await client.send(http.Request('GET', Uri.parse(url)));
-      final contentLength = request.contentLength ?? 0;
-      final bytes = <int>[];
-      int downloadedBytes = 0;
-
-      await for (final chunk in request.stream) {
-        bytes.addAll(chunk);
-        downloadedBytes += chunk.length;
-        if (contentLength > 0) {
-          onDownloadProgress?.call(downloadedBytes / contentLength);
-        }
-      }
-      client.close();
-      return bytes;
-    } catch (_) {
-      return null;
-    }
+    return await modelFile.exists() ? modelFile.path : null;
   }
 
   @visibleForTesting
@@ -223,21 +168,6 @@ class ModelManager {
       }
       return null;
     }
-  }
-
-  /// Helper method to download and extract model
-  Future<String?> _downloadAndExtract(
-    ModelType modelType,
-    Directory targetDir,
-    String ext,
-  ) async {
-    final bytes = await _downloadFile(
-      '$_modelDownloadBaseUrl/${modelType.modelName}$ext',
-    );
-    if (bytes == null) return null;
-    return ext.contains('zip')
-        ? await extractModelZip(bytes, targetDir)
-        : (await File(targetDir.path).writeAsBytes(bytes), targetDir.path).$2;
   }
 
   /// Updates the status message
