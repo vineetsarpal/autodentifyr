@@ -151,8 +151,6 @@ class _Yolo extends YOLO {
   }
 
   @override
-  Future<void> predictorInstance() async {}
-  @override
   Future<Map<String, dynamic>> predict(
     Uint8List bytes, {
     double? confidenceThreshold,

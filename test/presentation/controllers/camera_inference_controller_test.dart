@@ -41,8 +41,6 @@ void main() {
 
     tearDown(() {
       controller.dispose();
-      // The controller's stream cleanup is a separate optimization item.
-      controller.yoloController.dispose();
     });
 
     test('delivers every result while unchanged stats remain stable', () {

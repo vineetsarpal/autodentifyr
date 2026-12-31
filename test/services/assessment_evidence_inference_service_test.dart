@@ -91,7 +91,6 @@ void main() {
         expect(defaultCalls, ['inspectModel', 'createInstance']);
         expect(instanceCalls.map((call) => call.method), [
           'loadModel',
-          'predictorInstance',
           'predictSingleImage',
           'disposeInstance',
         ]);
@@ -102,7 +101,7 @@ void main() {
         expect(load['task'], 'detect');
         expect(load['useGpu'], true);
         expect(load['numItemsThreshold'], 30);
-        final predict = instanceCalls[2].arguments as Map;
+        final predict = instanceCalls[1].arguments as Map;
         expect(predict.containsKey('confidenceThreshold'), false);
         expect(predict['iouThreshold'], 0.7);
       },
@@ -122,7 +121,6 @@ void main() {
         await service.analyze(bytes);
         expect(manager.calls, 1);
         expect(yolo.loads, 1);
-        expect(yolo.warmups, 1);
         expect(yolo.inputs, [same(bytes), same(bytes)]);
         expect(yolo.thresholds, [(null, 0.7), (null, 0.7)]);
         expect(result.annotatedImageBytes, [9]);
@@ -173,29 +171,32 @@ void main() {
       await service.dispose();
     });
 
-    for (final failureAt in ['load', 'warmup']) {
-      test('cleans partial $failureAt failure and reloads on retry', () async {
-        final failed = _Yolo();
-        if (failureAt == 'load') {
-          failed.onLoad = () async => false;
-        } else {
-          failed.onWarmup = () async => throw StateError('warmup failed');
-        }
-        final healthy = _Yolo();
-        final engines = [failed, healthy];
-        final manager = _ModelManager();
-        final service = YoloEvidenceInferenceService(
-          modelManager: manager,
-          createYolo: (_) => engines.removeAt(0),
-        );
-        await expectLater(service.analyze(Uint8List(1)), throwsStateError);
-        expect(failed.disposals, 1);
-        await service.analyze(Uint8List(1));
-        expect(manager.calls, 2);
-        expect(healthy.loads, 1);
-        await service.dispose();
-        expect(healthy.disposals, 1);
-      });
+    for (final failureAt in ['false result', 'exception']) {
+      test(
+        'cleans up after load failure ($failureAt) and reloads on retry',
+        () async {
+          final failed = _Yolo();
+          if (failureAt == 'false result') {
+            failed.onLoad = () async => false;
+          } else {
+            failed.onLoad = () async => throw StateError('load failed');
+          }
+          final healthy = _Yolo();
+          final engines = [failed, healthy];
+          final manager = _ModelManager();
+          final service = YoloEvidenceInferenceService(
+            modelManager: manager,
+            createYolo: (_) => engines.removeAt(0),
+          );
+          await expectLater(service.analyze(Uint8List(1)), throwsStateError);
+          expect(failed.disposals, 1);
+          await service.analyze(Uint8List(1));
+          expect(manager.calls, 2);
+          expect(healthy.loads, 1);
+          await service.dispose();
+          expect(healthy.disposals, 1);
+        },
+      );
     }
 
     test(
@@ -295,24 +296,16 @@ class _ModelManager extends ModelManager {
 class _Yolo extends YOLO {
   _Yolo() : super(modelPath: '/models/damage.tflite');
   int loads = 0;
-  int warmups = 0;
   int disposals = 0;
   final inputs = <Uint8List>[];
   final thresholds = <(double?, double?)>[];
   Future<bool> Function()? onLoad;
-  Future<void> Function()? onWarmup;
   Future<Map<String, dynamic>> Function(Uint8List)? onPredict;
 
   @override
   Future<bool> loadModel() async {
     loads++;
     return await onLoad?.call() ?? true;
-  }
-
-  @override
-  Future<void> predictorInstance() async {
-    warmups++;
-    await onWarmup?.call();
   }
 
   @override
