@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class AppTheme {
-  static _outlineInputBorder({required Color color, double width = 1}) =>
-      OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(color: color, width: width),
-      );
+  static OutlineInputBorder _outlineInputBorder({
+    required Color color,
+    double width = 1,
+  }) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(10),
+    borderSide: BorderSide(color: color, width: width),
+  );
 
   static final darkThemeMode = ThemeData.dark().copyWith(
     colorScheme: ColorScheme.fromSeed(
