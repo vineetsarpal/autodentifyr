@@ -97,12 +97,13 @@ class CameraInferenceController extends ChangeNotifier {
 
   /// Initialize the controller
   Future<void> initialize() async {
-    await _loadModelForPlatform();
-    _yoloController.setThresholds(
+    if (_isDisposed) return;
+    await _yoloController.setThresholds(
       confidenceThreshold: _confidenceThreshold,
       iouThreshold: 0.5, // Standard fallback
       numItemsThreshold: 20, // Standard fallback
     );
+    await _loadModelForPlatform();
   }
 
   void onDetectionResults(List<YOLOResult> results) {
@@ -334,6 +335,7 @@ class CameraInferenceController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    _yoloController.dispose();
     _modelChanges.dispose();
     _detectionChanges.dispose();
     _statsChanges.dispose();

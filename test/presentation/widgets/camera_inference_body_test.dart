@@ -23,7 +23,6 @@ void main() {
     });
     tearDown(() {
       controller.dispose();
-      controller.yoloController.dispose();
     });
 
     Future<void> pumpBody(
