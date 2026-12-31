@@ -151,17 +151,24 @@ void main() {
     test(
       'worker decoder exceptions retain acquisition failure and timestamp order',
       () async {
-        final bytes = Uint8List.fromList([1, 2, 3, 4]);
-        expect(() => image.decodeImage(bytes), throwsRangeError);
+        // Declare oversized PNG dimensions without allocating a large image.
+        final bytes = image.encodePng(image.Image(width: 1, height: 1));
+        ByteData.sublistView(bytes)
+          ..setUint32(16, 32768)
+          ..setUint32(20, 32768);
+        expect(
+          () => image.decodeImage(bytes),
+          throwsA(isA<image.ImageException>()),
+        );
         final file = await File(
-          '${temporary.path}/malformed.jpg',
+          '${temporary.path}/oversized.png',
         ).writeAsBytes(bytes);
         picker.selected = XFile(file.path);
         final result = await service.acquire(CaptureSource.import);
         expect(result, isA<EvidenceAcquisitionFailed>());
         expect(
           (result as EvidenceAcquisitionFailed).message,
-          contains('RangeError'),
+          contains('ImageException'),
         );
         expect(timestampCalls, 0);
       },

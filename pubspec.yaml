@@ -12,7 +12,7 @@ dependencies:
     sdk: flutter
   image_picker: ^0.8.7
   path_provider: ^2.0.0
-  archive: ^3.0.0
+  archive: ^4.8.3
   http: ^1.0.0
   ultralytics_yolo: ^0.6.3
   firebase_core: ^4.4.0
@@ -27,8 +27,8 @@ dependencies:
   # ultralytics_yolo:
   #   path: ../
 
-  image: ^4.3.0
-  pdf: ^3.11.3
+  image: ^4.15.1
+  pdf: ^3.14.0
 
 dev_dependencies:
   integration_test:

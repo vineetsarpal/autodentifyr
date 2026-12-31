@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -113,11 +114,7 @@ class ModelManager {
       final zipData = await rootBundle.load(
         'assets/models/${modelType.modelName}.mlpackage.zip',
       );
-      return await _extractZip(
-        zipData.buffer.asUint8List(),
-        modelDir,
-        modelType.modelName,
-      );
+      return await extractModelZip(zipData.buffer.asUint8List(), modelDir);
     } catch (_) {}
     return await _downloadAndExtract(modelType, modelDir, '.mlpackage.zip');
   }
@@ -172,15 +169,15 @@ class ModelManager {
     }
   }
 
-  /// Helper method to extract zip file
-  Future<String?> _extractZip(
-    List<int> bytes,
-    Directory targetDir,
-    String modelName,
-  ) async {
+  @visibleForTesting
+  Future<String?> extractModelZip(List<int> bytes, Directory targetDir) async {
     try {
       _updateStatus('Extracting model...');
-      final archive = ZipDecoder().decodeBytes(bytes);
+      final archive = ZipDecoder().decodeBytes(
+        bytes,
+        verify: true,
+        throwOnError: true,
+      );
       await targetDir.create(recursive: true);
       String? prefix;
       if (archive.files.isNotEmpty) {
@@ -195,6 +192,7 @@ class ModelManager {
           }
         }
       }
+      var hasContent = false;
       for (final file in archive) {
         var filename = file.name;
         if (prefix != null) {
@@ -206,11 +204,18 @@ class ModelManager {
         }
         if (filename.isEmpty) continue;
         if (file.isFile) {
+          if (file.isSymbolicLink || filename.split('/').contains('..')) {
+            throw const FormatException('Invalid model entry');
+          }
+          // Reading the content triggers lazy decompression and CRC checks.
+          final content = file.content;
           final outputFile = File('${targetDir.path}/$filename');
           await outputFile.parent.create(recursive: true);
-          await outputFile.writeAsBytes(file.content as List<int>);
+          await outputFile.writeAsBytes(content);
+          if (content.isNotEmpty) hasContent = true;
         }
       }
+      if (!hasContent) throw const FormatException('Empty model archive');
       return targetDir.path;
     } catch (_) {
       if (await targetDir.exists()) {
@@ -231,7 +236,7 @@ class ModelManager {
     );
     if (bytes == null) return null;
     return ext.contains('zip')
-        ? await _extractZip(bytes, targetDir, modelType.modelName)
+        ? await extractModelZip(bytes, targetDir)
         : (await File(targetDir.path).writeAsBytes(bytes), targetDir.path).$2;
   }
 
