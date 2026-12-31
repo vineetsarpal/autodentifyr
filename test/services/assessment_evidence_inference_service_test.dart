@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:autodentifyr/models/models.dart';
 import 'package:autodentifyr/services/assessment_evidence_service.dart';
@@ -10,6 +11,19 @@ import 'package:ultralytics_yolo/yolo.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   group('YoloEvidenceInferenceService', () {
+    test('runtime identifier matches the locked ultralytics_yolo version', () {
+      final lockfile = File('pubspec.lock').readAsLinesSync().join('\n');
+      final version = RegExp(
+        r'^  ultralytics_yolo:\n(?:    .*\n)*?    version: "([^"]+)"',
+        multiLine: true,
+      ).firstMatch(lockfile)?.group(1);
+      expect(version, isNotNull, reason: 'Missing ultralytics_yolo version');
+      expect(
+        YoloEvidenceInferenceService.runtimeIdentifier,
+        'ultralytics_yolo-$version/android',
+      );
+    });
+
     test(
       'real YOLO routes owned lifecycle through an isolated native instance',
       () async {

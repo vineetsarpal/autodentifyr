@@ -193,7 +193,7 @@ class YoloEvidenceInferenceService implements EvidenceInferenceService {
   }) : _modelManager = modelManager ?? ModelManager(),
        _createYolo = createYolo ?? _createIsolatedYolo;
 
-  static const runtimeIdentifier = 'ultralytics_yolo-0.6.14/android';
+  static const runtimeIdentifier = 'ultralytics_yolo-0.6.16/android';
 
   final ModelManager _modelManager;
   final YOLO Function(String modelPath) _createYolo;
