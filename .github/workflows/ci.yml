@@ -89,11 +89,10 @@ jobs:
       - name: Restore Gradle cache
         if: steps.changes.outputs.docs_only != 'true'
         id: gradle-cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
+          # Leave the Gradle distribution out to keep the cache small.
+          path: ~/.gradle/caches
           key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.lock', 'android/**/*.gradle', 'android/**/*.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
             gradle-${{ runner.os }}-
@@ -145,9 +144,7 @@ jobs:
 
       - name: Save Gradle cache
         if: success() && steps.changes.outputs.docs_only != 'true' && github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
+          path: ~/.gradle/caches
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
