@@ -304,7 +304,10 @@ Future<AssessmentReportArtifact> _renderPdfReport(
         ),
         child: pw.Text(
           document.title,
-          style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
+          style: const pw.TextStyle(
+            fontSize: 18,
+            fontWeight: pw.FontWeight.bold,
+          ),
         ),
       ),
       footer: (context) => pw.Align(
@@ -320,7 +323,7 @@ Future<AssessmentReportArtifact> _renderPdfReport(
               children: [
                 pw.Text(
                   section.heading,
-                  style: pw.TextStyle(
+                  style: const pw.TextStyle(
                     fontSize: 13,
                     fontWeight: pw.FontWeight.bold,
                   ),
