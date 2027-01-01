@@ -80,7 +80,7 @@ class HomeScreen extends StatelessWidget {
     final minHeight = (available.height * .28).clamp(150.0, 212.0);
     final photo = _QuickChoice(
       icon: Icons.image_outlined,
-      title: 'Analyze Photo',
+      title: 'Photo Analysis',
       description: 'Check one image for visible damage',
       minHeight: minHeight,
       onTap: () => Navigator.of(context).push(

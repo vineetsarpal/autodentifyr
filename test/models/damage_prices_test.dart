@@ -4,7 +4,7 @@ import 'package:autodentifyr/presentation/controllers/camera_inference_controlle
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('Analyze Photo and Live Detection use the same fixed prices', () {
+  test('Photo Analysis and Live Detection use the same fixed prices', () {
     final live = CameraInferenceController();
     addTearDown(live.dispose);
     expect(damagePrices, hasLength(14));

@@ -1,6 +1,6 @@
 /// Fixed rough repair prices in dollars, by the detector's damage type.
 ///
-/// The only price list in the app: Analyze Photo and Live Detection share it.
+/// The only price list in the app: Photo Analysis and Live Detection share it.
 const damagePrices = <String, double>{
   'front-windscreen-damage': 650,
   'headlight-damage': 350,
