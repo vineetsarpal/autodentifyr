@@ -17,7 +17,7 @@ void main() {
       await tester.pumpWidget(harness.widget);
       await tester.pumpAndSettle();
 
-      expect(find.text('Finding 1 of 2'), findsOneWidget);
+      expect(find.text('Finding 1 of 2, 80% confidence'), findsOneWidget);
       expect(
         find.byKey(const Key('focused-finding-proposed-observation-1')),
         findsOneWidget,
@@ -74,7 +74,7 @@ void main() {
         persisted.corrections.single.reason,
         'Appraiser confirmed the displayed component and damage type.',
       );
-      expect(find.text('Finding 1 of 1'), findsOneWidget);
+      expect(find.text('Finding 1 of 1, 80% confidence'), findsOneWidget);
       expect(
         find.byKey(const Key('focused-finding-proposed-observation-2')),
         findsOneWidget,
@@ -109,7 +109,7 @@ void main() {
       );
       expect(dismissed.reviewState, FindingReviewState.dismissed);
       expect(persisted.corrections.single.reason, 'Reflection');
-      expect(find.text('Finding 1 of 1'), findsOneWidget);
+      expect(find.text('Finding 1 of 1, 80% confidence'), findsOneWidget);
       expect(
         find.byKey(const Key('focused-finding-proposed-observation-2')),
         findsOneWidget,
@@ -195,13 +195,13 @@ void main() {
       final reviewedSection = find.byKey(const Key('reviewed-findings'));
       expect(reviewedSection, findsOneWidget);
       expect(find.text('Reviewed (1)'), findsOneWidget);
-      expect(find.text('Front bumper • front-bumper-dent'), findsNothing);
+      expect(find.text('Front bumper, front bumper dent'), findsNothing);
       expect(find.text('Confirmed'), findsNothing);
 
-      await tester.tap(reviewedSection);
+      await _tapVisible(tester, reviewedSection);
       await tester.pumpAndSettle();
 
-      expect(find.text('Front bumper • front-bumper-dent'), findsOneWidget);
+      expect(find.text('Front bumper, front bumper dent'), findsOneWidget);
       expect(find.text('Confirmed'), findsOneWidget);
     });
 
@@ -219,9 +219,10 @@ void main() {
       await tester.tap(find.byKey(const Key('dismiss-reason-reflection')));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('reviewed-findings')));
+      await _tapVisible(tester, find.byKey(const Key('reviewed-findings')));
       await tester.pumpAndSettle();
-      await tester.tap(
+      await _tapVisible(
+        tester,
         find.byKey(const Key('reviewed-finding-proposed-observation-1')),
       );
       await tester.pumpAndSettle();
@@ -276,8 +277,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final continueButton = find.byKey(const Key('continue-assessment'));
-      expect(find.text('Review 2 remaining'), findsOneWidget);
-      expect(tester.widget<FilledButton>(continueButton).onPressed, isNull);
+      expect(continueButton, findsNothing);
 
       await tester.tap(
         find.byKey(const Key('confirm-and-next-proposed-observation-1')),
@@ -317,7 +317,7 @@ void main() {
       expect(
         find.descendant(
           of: damageTypeChip,
-          matching: find.text('front-bumper-dent'),
+          matching: find.text('Front bumper dent'),
         ),
         findsOneWidget,
       );
@@ -331,6 +331,66 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const Key('damage-type')), findsOneWidget);
+    });
+
+    testWidgets('a part picked from the diagram fills in the review form', (
+      tester,
+    ) async {
+      final harness = await _Harness.create();
+      await tester.pumpWidget(harness.widget);
+      await tester.pumpAndSettle();
+      await _tapVisible(tester, find.byKey(const Key('finding-map')));
+      await _chooseTopMapComponent(tester, 'Hood');
+      await _tapVisible(tester, find.text('Use Hood'));
+      expect(find.text('Review finding'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('component-selector-Vehicle Component')),
+          matching: find.text('Hood'),
+        ),
+        findsOneWidget,
+      );
+      final saved = (await harness.repository.findById('assessment-1'))!;
+      expect(
+        saved.findings.first.reviewState,
+        FindingReviewState.proposed,
+        reason: 'nothing is recorded until the form is saved',
+      );
+    });
+
+    testWidgets('the next finding starts at the top', (tester) async {
+      tester.view.physicalSize = const Size(390, 560);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final harness = await _Harness.create(
+        firstObservationClass: 'front-bumper-dent',
+      );
+      await tester.pumpWidget(harness.widget);
+      await tester.pumpAndSettle();
+      final heading = find.text('Is this a dent?');
+      final top = tester.getTopLeft(heading).dy;
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('confirm-and-next-proposed-observation-1')),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('Is this a scratch?')).dy, top);
+    });
+
+    testWidgets('no findings is not reported as reviewed', (tester) async {
+      final harness = await _Harness.create(observations: false);
+      await tester.pumpWidget(harness.widget);
+      await tester.pumpAndSettle();
+      expect(find.text('No findings to review'), findsOneWidget);
+      expect(find.text('All findings reviewed'), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('No findings to review')).dy,
+        lessThan(100),
+      );
     });
 
     testWidgets('Merge findings enters a two-selection mode', (tester) async {
@@ -398,7 +458,7 @@ void main() {
       await tester.tap(confirm);
       await tester.pumpAndSettle();
 
-      expect(find.text('Finding 1 of 1'), findsOneWidget);
+      expect(find.text('Finding 1 of 1, 80% confidence'), findsOneWidget);
       expect(
         find.byKey(const Key('focused-finding-proposed-observation-2')),
         findsOneWidget,
@@ -535,8 +595,7 @@ void main() {
       await tester.pumpWidget(harness.widget);
       await tester.pumpAndSettle();
 
-      final modelObservation = find.text('Suggested dent • 80.0% confidence');
-      expect(modelObservation, findsOneWidget);
+      expect(find.text('Is this a dent?'), findsOneWidget);
       final firstCaptureImage = tester.widget<Image>(
         find.byKey(const Key('finding-observation-image-observation-1')),
       );
@@ -553,8 +612,6 @@ void main() {
         find.byKey(const Key('finding-thumbnail-bounds-observation-2')),
         findsNothing,
       );
-      expect(find.text('Camera still'), findsOneWidget);
-      expect(find.text('Camera still • photo capture-1'), findsNothing);
     });
 
     testWidgets('Appraiser enlarges a Capture with its model bounds', (
@@ -571,7 +628,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Model evidence'), findsOneWidget);
-      expect(find.text('dent • 80.0% confidence'), findsOneWidget);
+      expect(find.text('Dent, 80% confidence'), findsOneWidget);
+      expect(find.textContaining('Camera photo.'), findsOneWidget);
       expect(find.byType(InteractiveViewer), findsOneWidget);
       expect(
         find.byKey(const Key('finding-observation-bounds-observation-1')),
@@ -590,7 +648,7 @@ void main() {
       await tester.pumpWidget(harness.widget);
       await tester.pumpAndSettle();
 
-      expect(find.text('Finding 1 of 2'), findsOneWidget);
+      expect(find.text('Finding 1 of 2, 80% confidence'), findsOneWidget);
       await _tapVisible(
         tester,
         find.byKey(const Key('confirm-and-next-proposed-observation-1')),
@@ -616,10 +674,10 @@ void main() {
       await tester.tap(find.byKey(const Key('submit-action')));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('reviewed-findings')));
+      await _tapVisible(tester, find.byKey(const Key('reviewed-findings')));
       await tester.pumpAndSettle();
       expect(find.text('Confirmed'), findsOneWidget);
-      expect(find.text('Left front door • dent'), findsOneWidget);
+      expect(find.text('Left front door, dent'), findsOneWidget);
       final persisted = (await harness.repository.findById('assessment-1'))!;
       final confirmed = persisted.findings.singleWhere(
         (finding) => finding.id == 'proposed-observation-1',
@@ -1149,6 +1207,7 @@ class _Harness {
   static Future<_Harness> create({
     String firstObservationClass = 'dent',
     bool combinedFinding = false,
+    bool observations = true,
   }) async {
     final repository = FailNextAssessmentSaveRepository(
       InMemoryAssessmentRepository(),
@@ -1174,8 +1233,10 @@ class _Harness {
       );
     }
     for (final entry in [
-      ('observation-1', 'capture-1', firstObservationClass),
-      ('observation-2', 'capture-2', 'scratch'),
+      if (observations) ...[
+        ('observation-1', 'capture-1', firstObservationClass),
+        ('observation-2', 'capture-2', 'scratch'),
+      ],
     ]) {
       assessment = assessment.recordObservation(
         DamageObservation(

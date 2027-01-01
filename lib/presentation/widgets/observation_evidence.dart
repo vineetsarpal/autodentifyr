@@ -1,10 +1,12 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import 'package:autodentifyr/core/theme/app_colors.dart';
 
 import 'package:autodentifyr/models/assessment.dart';
+import 'package:autodentifyr/models/damage_names.dart';
 
 /// A photo with a normalized model observation drawn over it.
 ///
@@ -18,6 +20,7 @@ class ObservationImageOverlay extends StatelessWidget {
     required this.imageKey,
     required this.boundsKey,
     required this.outlineColor,
+    this.backgroundColor = Colors.black,
   });
 
   final Capture capture;
@@ -26,9 +29,12 @@ class ObservationImageOverlay extends StatelessWidget {
   final Key boundsKey;
   final Color outlineColor;
 
+  /// Fills the space the photo leaves free.
+  final Color backgroundColor;
+
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: Colors.black,
+    color: backgroundColor,
     child: FittedBox(
       fit: BoxFit.contain,
       child: Stack(
@@ -101,13 +107,16 @@ class ObservationEvidenceViewer extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${observation.rawClass} • '
-                  '${(observation.confidence * 100).toStringAsFixed(1)}% '
+                  '${damageName(observation.rawClass)}, '
+                  '${(observation.confidence * 100).toStringAsFixed(0)}% '
                   'confidence',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                const Text('Pinch to zoom and drag to inspect the detection.'),
+                Text(
+                  '${capture.source == CaptureSource.camera ? 'Camera photo' : 'Imported photo'}. '
+                  'Pinch to zoom and drag to inspect the detection.',
+                ),
               ],
             ),
           ),
@@ -152,14 +161,21 @@ class _ObservationBoundsPainter extends CustomPainter {
       right * size.width,
       bottom * size.height,
     );
+    // The photo is scaled to fit, and the outline with it. Undo that, so the
+    // outline is as visible on a large photo as on a small one.
+    final transform = canvas.getTransform();
+    final scale = math.sqrt(
+      (transform[0] * transform[5] - transform[1] * transform[4]).abs(),
+    );
+    if (scale == 0) return;
     final shadow = Paint()
       ..color = AppColors.ink
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 6;
+      ..strokeWidth = 6 / scale;
     final outline = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3;
+      ..strokeWidth = 3 / scale;
     canvas.drawRect(rectangle, shadow);
     canvas.drawRect(rectangle, outline);
   }

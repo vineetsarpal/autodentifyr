@@ -103,10 +103,10 @@
 
 **Interfaces:** Consumes `VehicleDamageDiagram`, `ObservationImageOverlay`. Keep the keys `focused-component`, `focused-damage-type`, `not-damage-*`, `confirm-and-next-*`, `finding-more-actions-*`.
 
-- [ ] **Step 1: Write failing tests.** Heading reads "Is this a dent?" for a dent, "Is this a scratch?" for a scratch, "Is this damage?" for the detector's general damage types, and "What damage is this?" with no type. The diagram marks the finding's component with its number and opens the vehicle map when tapped. No component reads "Choose component" with a blank diagram. No photo says so and keeps both buttons. The decision buttons stay visible while the rest scrolls, and the fields move below the diagram at 200% text.
-- [ ] **Step 2: Run them and see them fail.**
-- [ ] **Step 3: Build the view.** Turn photos with a rotation tag upright for detection with `uprightPhoto`, as Analyze Photo does, so outlines match the displayed photo. Draw the detection outline at a constant on-screen width. Today it scales with the photo, so it is almost invisible on a large photo shown small. The button reads "Confirm and next" only when quick confirm is allowed, otherwise "Review details". All menu actions, the reviewed list and "Continue to severity" keep their current rules.
-- [ ] **Step 4: Run the full checks, with the existing tests passing apart from deliberate wording changes.**
+- [x] **Step 1: Write failing tests.** Heading reads "Is this a dent?" for a dent, "Is this a scratch?" for a scratch, "Is this damage?" for the detector's general damage types, and "What damage is this?" with no type. The diagram marks the finding's component with its number and opens the vehicle map when tapped. No component reads "Choose component" with a blank diagram. No photo says so and keeps both buttons. The decision buttons stay visible while the rest scrolls, and the fields move below the diagram at 200% text.
+- [x] **Step 2: Run them and see them fail.**
+- [x] **Step 3: Build the view.** Turn photos with a rotation tag upright for detection with `uprightPhoto`, as Analyze Photo does, so outlines match the displayed photo. Draw the detection outline at a constant on-screen width. Today it scales with the photo, so it is almost invisible on a large photo shown small. The button reads "Confirm and next" only when quick confirm is allowed, otherwise "Review details". All menu actions, the reviewed list and "Continue to severity" keep their current rules.
+- [x] **Step 4: Run the full checks, with the existing tests passing apart from deliberate wording changes.**
 
 ### Task 6: Consistency and accessibility pass
 

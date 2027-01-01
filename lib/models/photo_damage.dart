@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:autodentifyr/models/damage_names.dart';
 import 'package:autodentifyr/models/damage_prices.dart';
 
 /// One likely damage found in an uploaded photo.
@@ -13,15 +14,8 @@ class PhotoDamage {
 
   factory PhotoDamage.fromDetection(Map<String, dynamic> detection) {
     final rawName = (detection['className'] as String?)?.toLowerCase() ?? '';
-    final name = rawName
-        .replaceAll('doorouter', 'door outer')
-        .replaceAll('quaterpanel', 'quarter panel')
-        .replaceAll('-', ' ')
-        .trim();
     return PhotoDamage(
-      name: name.isEmpty
-          ? 'Unknown'
-          : name[0].toUpperCase() + name.substring(1),
+      name: damageName(rawName),
       confidence: (detection['confidence'] as num?)?.toDouble().clamp(0, 1),
       estimate: damagePriceOf(rawName),
       box: _boxOf(detection),
