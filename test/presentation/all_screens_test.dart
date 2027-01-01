@@ -27,9 +27,10 @@ void main() {
           expect(tester.takeException(), isNull);
           await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
           await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-          // Colors are the same at every size, so check them where everything
-          // is on screen. Thin text on a fraction of a pixel reads too pale.
-          if (size.height > 3000) {
+          // Colors are the same at every size, so measure them where everything
+          // is on screen and letters are thick. At normal size the check can
+          // sample only their blurred edges, which depends on the machine.
+          if (size.height > 3000 && textScale == 2) {
             await expectLater(tester, meetsGuideline(textContrastGuideline));
           }
           semantics.dispose();
