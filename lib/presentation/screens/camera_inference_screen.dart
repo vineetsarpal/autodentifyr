@@ -80,7 +80,7 @@ class _CameraInferenceScreenState extends State<CameraInferenceScreen>
     return Scaffold(
       // The camera and its messages are drawn for a dark background.
       backgroundColor: AppPalette.blackColor,
-      appBar: AppBar(title: const Text('Live Detection'), centerTitle: true),
+      appBar: AppBar(title: const Text('Live Detection')),
       body: CameraInferenceBody(
         controller: _controller,
         rebuildKey: _rebuildKey,

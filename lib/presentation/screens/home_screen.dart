@@ -20,7 +20,6 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('AutoDentifyr'),
-      centerTitle: false,
       titleSpacing: 20,
       actions: [
         IconButton(

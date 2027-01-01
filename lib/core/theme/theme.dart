@@ -61,6 +61,7 @@ class AppTheme {
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.ink,
         elevation: 0,
+        centerTitle: false,
         scrolledUnderElevation: 0,
         titleTextStyle: textTheme.titleMedium,
         systemOverlayStyle: const SystemUiOverlayStyle(
@@ -153,6 +154,7 @@ class AppTheme {
       fontFamily: _headingFont,
       fontSize: size,
       height: 1.1,
+      letterSpacing: 0,
       fontWeight: FontWeight.w700,
       color: AppColors.ink,
     );
@@ -164,6 +166,7 @@ class AppTheme {
       fontFamily: _textFont,
       fontSize: size,
       height: 1.35,
+      letterSpacing: 0,
       fontWeight: weight,
       color: color,
     );
