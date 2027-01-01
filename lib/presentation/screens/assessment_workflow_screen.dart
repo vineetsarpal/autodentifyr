@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:autodentifyr/presentation/widgets/assessment_date_time.dart';
+import 'package:autodentifyr/core/theme/app_colors.dart';
+import 'package:autodentifyr/presentation/widgets/assessment_list_row.dart';
 
 import 'package:autodentifyr/models/assessment.dart';
 import 'package:autodentifyr/presentation/controllers/assessment_workflow_controller.dart';
@@ -84,66 +85,111 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Assessment Workspace')),
-    floatingActionButton: FloatingActionButton.extended(
-      key: const Key('new-assessment'),
-      onPressed: () => _startAssessment(),
-      icon: const Icon(Icons.add),
-      label: const Text('New assessment'),
-    ),
     body: SafeArea(
-      child: ListenableBuilder(
-        listenable: widget.controller,
-        builder: (context, _) => _buildState(widget.controller.state),
+      minimum: const EdgeInsets.only(bottom: 16),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ListenableBuilder(
+                  listenable: widget.controller,
+                  builder: (context, _) => _buildState(widget.controller.state),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                child: FilledButton.icon(
+                  key: const Key('new-assessment'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(64, 54),
+                  ),
+                  onPressed: _startAssessment,
+                  icon: const Icon(Icons.add),
+                  label: const Text('New assessment'),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     ),
   );
 
   Widget _buildState(AssessmentWorkflowState state) {
+    final assessments = state.assessments;
     if (state.phase == AssessmentWorkflowPhase.idle ||
         (state.phase == AssessmentWorkflowPhase.loading &&
-            state.assessments.isEmpty)) {
+            assessments.isEmpty)) {
       return const Center(child: CircularProgressIndicator());
     }
+    final theme = Theme.of(context);
+    final failed = state.phase == AssessmentWorkflowPhase.failed;
+    final heading = MediaQuery.textScalerOf(context).scale(1) > 1.3
+        ? theme.textTheme.titleLarge
+        : theme.textTheme.headlineMedium;
     return RefreshIndicator(
       onRefresh: widget.controller.load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
         children: [
-          if (state.message != null)
-            Material(
-              color: Theme.of(context).colorScheme.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(state.message!),
-              ),
-            ),
-          if (state.assessments.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 48),
-              child: Center(
-                child: Text('No device-local Intake Assessments yet.'),
-              ),
-            )
-          else ...[
-            Text(
-              '${state.vehicles.length} Vehicle${state.vehicles.length == 1 ? '' : 's'}',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            for (final assessment in state.assessments)
-              Card(
-                child: ListTile(
-                  key: Key('assessment-${assessment.id}'),
-                  title: Text(_vehicleLabel(assessment.vehicle)),
-                  subtitle: Text(
-                    '${_statusName(assessment.status)} • ${assessment.appraiserProfile.displayName}\n'
-                    'Updated ${formatAssessmentDateTime(context, assessment.updatedAt)}',
+          if (state.message case final message?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Material(
+                color: theme.colorScheme.errorContainer,
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    message,
+                    style: TextStyle(color: theme.colorScheme.onErrorContainer),
                   ),
-                  isThreeLine: true,
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _openWorkspace(assessment.id),
                 ),
               ),
+            ),
+          if (assessments.isEmpty && failed)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: widget.controller.load,
+                child: const Text('Try again'),
+              ),
+            )
+          else if (assessments.isEmpty) ...[
+            Semantics(
+              header: true,
+              child: Text('No assessments yet', style: heading),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Start with a vehicle, then add photos of any damage. '
+              'Assessments are saved on this device.',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: AppThemeColors.of(context).mutedInk,
+              ),
+            ),
+          ] else ...[
+            Semantics(
+              header: true,
+              child: Text(
+                '${assessments.length} assessment${assessments.length == 1 ? '' : 's'}',
+                style: heading,
+              ),
+            ),
+            const SizedBox(height: 6),
+            for (final (index, assessment) in assessments.indexed) ...[
+              if (index > 0) const Divider(height: 1),
+              AssessmentListRow(
+                key: Key('assessment-${assessment.id}'),
+                assessment: assessment,
+                vehicleLabel: _vehicleLabel(assessment.vehicle),
+                onTap: () => _openWorkspace(assessment.id),
+              ),
+            ],
           ],
         ],
       ),
@@ -509,7 +555,7 @@ class _AssessmentWorkspaceScreen extends StatelessWidget {
                 _vehicleLabel(assessment.vehicle),
                 style: Theme.of(context).textTheme.headlineSmall,
               ),
-              Text(_statusName(assessment.status)),
+              Text(assessment.status.label),
               if (editable) ...[
                 Text(
                   '${progress.readyStageCount} of 5 stages ready • '
@@ -528,7 +574,7 @@ class _AssessmentWorkspaceScreen extends StatelessWidget {
                 progress: progress,
                 key: 'open-evidence',
                 icon: Icons.add_a_photo_outlined,
-                label: 'Capture evidence',
+                label: AssessmentStage.evidence.action,
                 enabled: editable,
                 onPressed: openEvidence,
                 context: context,
@@ -538,7 +584,7 @@ class _AssessmentWorkspaceScreen extends StatelessWidget {
                 progress: progress,
                 key: 'open-findings',
                 icon: Icons.fact_check_outlined,
-                label: 'Review Findings',
+                label: AssessmentStage.findings.action,
                 enabled: editable,
                 onPressed: openFindings,
                 context: context,
@@ -548,7 +594,7 @@ class _AssessmentWorkspaceScreen extends StatelessWidget {
                 progress: progress,
                 key: 'open-severity',
                 icon: Icons.monitor_heart_outlined,
-                label: 'Review Severity',
+                label: AssessmentStage.severity.action,
                 enabled: editable,
                 onPressed: openSeverity,
                 context: context,
@@ -558,7 +604,7 @@ class _AssessmentWorkspaceScreen extends StatelessWidget {
                 progress: progress,
                 key: 'open-estimate',
                 icon: Icons.receipt_long_outlined,
-                label: 'Review Assessment Estimate',
+                label: AssessmentStage.estimate.action,
                 enabled: editable,
                 onPressed: openEstimate,
                 context: context,
@@ -568,7 +614,9 @@ class _AssessmentWorkspaceScreen extends StatelessWidget {
                 progress: progress,
                 key: 'open-completion',
                 icon: Icons.task_alt_outlined,
-                label: editable ? 'Finish assessment' : 'Revisions and Reports',
+                label: editable
+                    ? AssessmentStage.finalReview.action
+                    : 'Revisions and Reports',
                 enabled: true,
                 onPressed: openCompletion,
                 context: context,
@@ -605,7 +653,7 @@ class _AssessmentWorkspaceScreen extends StatelessWidget {
     BuildContext context,
     IntakeAssessment assessment,
   ) async {
-    final status = _statusName(assessment.status);
+    final status = assessment.status.label;
     final historical = assessment.status != IntakeAssessmentStatus.draft;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -708,7 +756,7 @@ class _AssessmentWorkspaceScreen extends StatelessWidget {
 
   String _stageSubtitle(AssessmentProgress progress, AssessmentStage stage) {
     if (progress.assessment.status != IntakeAssessmentStatus.draft) {
-      return _statusName(progress.assessment.status);
+      return progress.assessment.status.label;
     }
     final summary = switch (stage) {
       AssessmentStage.evidence =>
@@ -726,9 +774,3 @@ class _AssessmentWorkspaceScreen extends StatelessWidget {
     return '$summary • ${progress.readyFor(stage) ? 'Ready' : '${progress.outstandingFor(stage)} outstanding'}';
   }
 }
-
-String _statusName(IntakeAssessmentStatus status) => switch (status) {
-  IntakeAssessmentStatus.draft => 'Draft',
-  IntakeAssessmentStatus.completed => 'Completed',
-  IntakeAssessmentStatus.voided => 'Voided',
-};

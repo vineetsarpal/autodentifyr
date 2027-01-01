@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:autodentifyr/core/theme/theme.dart';
 import 'package:autodentifyr/models/assessment.dart';
 import 'package:autodentifyr/presentation/controllers/assessment_workflow_controller.dart';
 import 'package:autodentifyr/presentation/controllers/assessment_progress.dart';
 import 'package:autodentifyr/presentation/screens/assessment_workflow_screen.dart';
 import 'package:autodentifyr/services/assessment_repository.dart';
 
+import '../../fixtures/app_fonts.dart';
+import '../../fixtures/sample_assessments.dart';
 import 'fail_next_assessment_save_repository.dart';
 
 void main() {
@@ -367,10 +370,7 @@ void main() {
 
       expect(await repository.findById('assessment-delete'), isNull);
       expect(find.text('Blue hatchback'), findsNothing);
-      expect(
-        find.text('No device-local Intake Assessments yet.'),
-        findsOneWidget,
-      );
+      expect(find.text('No assessments yet'), findsOneWidget);
     });
 
     testWidgets(
@@ -446,6 +446,114 @@ void main() {
       },
     );
   });
+  group('Assessment list', () {
+    Future<void> noop(BuildContext context, String id) async {}
+
+    Future<void> pumpList(
+      WidgetTester tester,
+      AssessmentRepository repository, {
+      Size size = const Size(390, 844),
+      double textScale = 1,
+    }) async {
+      await tester.runAsync(loadAppFonts);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: AssessmentWorkflowScreen(
+            controller: AssessmentWorkflowController(
+              repository: repository,
+              idGenerator: () => 'unused',
+              now: () => DateTime.utc(2026, 9, 16),
+            ),
+            openEvidence: noop,
+            openFindings: noop,
+            openEstimate: noop,
+            openSeverity: noop,
+            openCompletion: noop,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('counts assessments and keeps the appraiser one tap away', (
+      tester,
+    ) async {
+      final repository = InMemoryAssessmentRepository();
+      await repository.save(emptyAssessment(id: 'a'));
+      await repository.save(emptyAssessment(id: 'b', label: 'Grey sedan'));
+      await pumpList(tester, repository);
+      expect(find.text('2 assessments'), findsOneWidget);
+      expect(find.textContaining('Alex Appraiser'), findsNothing);
+      await tester.tap(find.text('Grey sedan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Appraiser: Alex Appraiser'), findsOneWidget);
+    });
+
+    testWidgets('an empty list explains how to start', (tester) async {
+      await pumpList(tester, InMemoryAssessmentRepository());
+      expect(find.text('No assessments yet'), findsOneWidget);
+      expect(find.textContaining('saved on this device'), findsOneWidget);
+      final button = tester.getSize(find.byKey(const Key('new-assessment')));
+      expect(button.width, 350);
+      expect(button.height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('a failed load is not shown as an empty list', (tester) async {
+      final repository = _FailsOnce();
+      await pumpList(tester, repository);
+      expect(find.text('No assessments yet'), findsNothing);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('No assessments yet'), findsOneWidget);
+    });
+
+    for (final (size, scale) in [
+      (const Size(320, 568), 2.0),
+      (const Size(844, 390), 1.0),
+      (const Size(1024, 1366), 1.0),
+    ]) {
+      testWidgets('fits $size at ${scale}x text', (tester) async {
+        final repository = InMemoryAssessmentRepository();
+        for (var i = 0; i < 8; i++) {
+          await repository.save(emptyAssessment(id: 'a$i', label: 'Car $i'));
+        }
+        await pumpList(tester, repository, size: size, textScale: scale);
+        expect(tester.takeException(), isNull);
+        expect(
+          isWordSplit(tester, find.text('8 assessments'), 'assessments'),
+          isFalse,
+        );
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('assessment-a0')),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        final button = find.byKey(const Key('new-assessment'));
+        expect(button.hitTestable(), findsOneWidget);
+      });
+    }
+  });
+}
+
+class _FailsOnce extends InMemoryAssessmentRepository {
+  var _failed = false;
+
+  @override
+  Future<List<IntakeAssessment>> list() {
+    if (_failed) return super.list();
+    _failed = true;
+    throw StateError('Device storage is temporarily unavailable.');
+  }
 }
 
 IntakeAssessment _completed(String id) =>

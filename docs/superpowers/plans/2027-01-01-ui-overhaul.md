@@ -91,11 +91,11 @@
 - Consumes: `VehicleDamageDiagram`.
 - Produces: `AssessmentProgress.nextStage` (`AssessmentStage?`, the first stage that is not ready), `AssessmentProgress.affectedComponents` (`Set<VehicleComponentId>`, from proposed and confirmed findings).
 
-- [ ] **Step 1: Write failing tests.** `nextStage` for an assessment blocked at each stage, and null when all are ready. Dismissed findings and findings without a component are left out of `affectedComponents`. Rows show label, next step (or Completed or Voided) and updated time, and not the Appraiser name. The Appraiser name is on the assessment screen. Empty state explains how to start. Long labels wrap at 200% text.
-- [ ] **Step 2: Run them and see them fail.**
-- [ ] **Step 3: Implement the two getters and the row.**
-- [ ] **Step 4: Replace the floating button** with a full-width "New assessment" button at the bottom, keeping the `new-assessment` key.
-- [ ] **Step 5: Run the full checks.**
+- [x] **Step 1: Write failing tests.** `nextStage` for an assessment blocked at each stage, and null when all are ready. Dismissed findings and findings without a component are left out of `affectedComponents`. Rows show label, next step (or Completed or Voided) and updated time, and not the Appraiser name. The Appraiser name is on the assessment screen. Empty state explains how to start. Long labels wrap at 200% text.
+- [x] **Step 2: Run them and see them fail.**
+- [x] **Step 3: Implement the two getters and the row.**
+- [x] **Step 4: Replace the floating button** with a full-width "New assessment" button at the bottom, keeping the `new-assessment` key.
+- [x] **Step 5: Run the full checks.**
 
 ### Task 5: Finding Review
 
@@ -105,7 +105,7 @@
 
 - [ ] **Step 1: Write failing tests.** Heading reads "Is this a dent?" for a dent, "Is this a scratch?" for a scratch, "Is this damage?" for the detector's general damage types, and "What damage is this?" with no type. The diagram marks the finding's component with its number and opens the vehicle map when tapped. No component reads "Choose component" with a blank diagram. No photo says so and keeps both buttons. The decision buttons stay visible while the rest scrolls, and the fields move below the diagram at 200% text.
 - [ ] **Step 2: Run them and see them fail.**
-- [ ] **Step 3: Build the view.** Draw the detection outline at a constant on-screen width. Today it scales with the photo, so it is almost invisible on a large photo shown small. The button reads "Confirm and next" only when quick confirm is allowed, otherwise "Review details". All menu actions, the reviewed list and "Continue to severity" keep their current rules.
+- [ ] **Step 3: Build the view.** Turn photos with a rotation tag upright for detection with `uprightPhoto`, as Analyze Photo does, so outlines match the displayed photo. Draw the detection outline at a constant on-screen width. Today it scales with the photo, so it is almost invisible on a large photo shown small. The button reads "Confirm and next" only when quick confirm is allowed, otherwise "Review details". All menu actions, the reviewed list and "Continue to severity" keep their current rules.
 - [ ] **Step 4: Run the full checks, with the existing tests passing apart from deliberate wording changes.**
 
 ### Task 6: Consistency and accessibility pass
