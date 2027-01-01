@@ -34,6 +34,7 @@ void main() {
     WidgetTester tester, {
     String? damageType = 'front-bumper-dent',
     VehicleComponentId? component = VehicleComponentId.frontBumper,
+    List<VehicleComponentId> likely = const [],
     List<FindingEvidence>? evidence,
     Capture? supportingCapture,
     Size size = const Size(390, 844),
@@ -56,7 +57,7 @@ void main() {
         home: Scaffold(
           bottomNavigationBar: FindingDecisionBar(
             findingId: 'finding-1',
-            canConfirm: true,
+            confirmLabel: 'Confirm and next',
             onNotDamage: () => calls.add('not damage'),
             onConfirm: () => calls.add('confirm'),
           ),
@@ -72,13 +73,16 @@ void main() {
               number: 1,
               total: 2,
               component: component,
+              likelyComponents: likely,
+              damageType: damageType,
               evidence: evidence ?? [_evidence('1', .7)],
               supportingCapture: supportingCapture,
               menu: const SizedBox.square(dimension: 48),
               onOpenEvidence: (_, observation) => calls.add(observation.id),
               onOpenCapture: (capture) => calls.add(capture.id),
               onOpenMap: () => calls.add('map'),
-              onReview: () => calls.add('review'),
+              onChooseComponent: (id) => calls.add(id.wireValue),
+              onChooseDamageType: () => calls.add('damage type'),
             ),
           ),
         ),
@@ -110,7 +114,7 @@ void main() {
     }
     await tester.ensureVisible(find.byKey(const Key('focused-damage-type')));
     await tester.tap(find.byKey(const Key('focused-damage-type')));
-    expect(calls, ['observation-1', 'map', 'review', 'review']);
+    expect(calls, ['observation-1', 'map', 'map', 'damage type']);
   });
 
   testWidgets('asks for what is missing instead of guessing', (tester) async {
@@ -120,6 +124,58 @@ void main() {
     expect(find.text('Add damage type'), findsOneWidget);
     expect(diagram(tester).damaged, isEmpty);
     expect(diagram(tester).numbered, isNull);
+  });
+
+  testWidgets('offers the likely parts and marks the picked one', (
+    tester,
+  ) async {
+    const fenders = [
+      VehicleComponentId.leftFrontFender,
+      VehicleComponentId.rightFrontFender,
+    ];
+    final calls = await pump(tester, component: null, likely: fenders);
+    expect(find.text('Which fender?'), findsOneWidget);
+    expect(find.byKey(const Key('focused-component')), findsNothing);
+    expect(find.bySemanticsLabel('Right front fender'), findsOneWidget);
+    for (final answer in ['Right front', 'Another part']) {
+      await tester.ensureVisible(find.text(answer));
+      await tester.tap(find.text(answer));
+    }
+    expect(calls, ['right_front_fender', 'map']);
+
+    List<String?> selected() => [
+      for (final chip in tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)))
+        if (chip.selected) (chip.label as Text).data,
+    ];
+    expect(selected(), isEmpty);
+
+    await pump(tester, component: fenders.last, likely: fenders);
+    expect(selected(), ['Right front']);
+    expect(diagram(tester).damaged, {fenders.last});
+
+    await pump(tester, component: VehicleComponentId.roof, likely: fenders);
+    expect(selected(), ['Roof']);
+    expect(find.text('Another part'), findsOneWidget);
+  });
+
+  testWidgets('likely parts come before the car on a small phone', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      component: null,
+      likely: const [
+        VehicleComponentId.leftHeadlight,
+        VehicleComponentId.rightHeadlight,
+      ],
+      size: const Size(320, 568),
+    );
+    expect(find.text('Left').hitTestable(), findsOneWidget);
+    expect(find.text('Right').hitTestable(), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('finding-map'))).dy,
+      greaterThan(tester.getBottomLeft(find.text('Another part')).dy),
+    );
   });
 
   testWidgets('works without a detection or without any photo', (tester) async {

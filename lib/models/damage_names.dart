@@ -16,6 +16,16 @@ String damageQuestion(String? damageType) {
     null || '' => 'What damage is this?',
     'dent' => 'Is this a dent?',
     'scratch' => 'Is this a scratch?',
+    'crack' => 'Is this a crack?',
     _ => 'Is this damage?',
   };
 }
+
+/// The damage types an Appraiser can pick without typing.
+const commonDamageTypes = [
+  'dent',
+  'scratch',
+  'crack',
+  'paint damage',
+  'broken or missing',
+];

@@ -112,12 +112,12 @@ Future<Widget> _evidence() async => AssessmentEvidenceScreen(
   onContinue: () {},
 );
 
-Future<Widget> _findings() async {
+Future<Widget> _findings([String rawClass = 'dent']) async {
   var sequence = 0;
   return AssessmentFindingReviewScreen(
     controller: AssessmentFindingReviewController(
       assessmentId: 'assessment-1',
-      repository: await _saved([photographedAssessment()]),
+      repository: await _saved([photographedAssessment(rawClass: rawClass)]),
       idGenerator: () => 'generated-${++sequence}',
       now: () => _now,
     ),
@@ -216,9 +216,22 @@ final appScreens = <AppScreen>[
     'finding review form',
     _findings,
     open: (tester) async {
+      await tester.tap(find.byTooltip('More finding actions'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Review details'));
       await tester.pumpAndSettle();
     },
+  ),
+  AppScreen('finding review likely parts', () => _findings('doorouter-dent')),
+  AppScreen(
+    'finding review part picked',
+    () => _findings('fender-dent'),
+    open: (tester) => tapKey(tester, 'likely-component-right_front_fender'),
+  ),
+  AppScreen(
+    'finding review damage types',
+    () => _findings('fender-dent'),
+    open: (tester) => tapKey(tester, 'focused-damage-type'),
   ),
   AppScreen(
     'vehicle map',
@@ -231,6 +244,10 @@ final appScreens = <AppScreen>[
       ],
       suggestionConfidence: .7,
     ),
+  ),
+  AppScreen(
+    'vehicle map returning on tap',
+    () async => const VehicleComponentMapScreen(items: [], returnOnTap: true),
   ),
   AppScreen('severity', () => _severity(_confirmed())),
   AppScreen(

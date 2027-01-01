@@ -20,6 +20,7 @@ IntakeAssessment emptyAssessment({
 IntakeAssessment photographedAssessment({
   String id = 'assessment-1',
   String? label = 'Red hatchback',
+  String rawClass = 'dent',
 }) => emptyAssessment(id: id, label: label)
     .acceptCapture(
       Capture(
@@ -31,12 +32,17 @@ IntakeAssessment photographedAssessment({
       ),
     )
     .recordObservation(
-      const DamageObservation(
+      DamageObservation(
         id: 'observation-1',
         captureId: 'capture-1',
-        rawClass: 'dent',
+        rawClass: rawClass,
         confidence: .8,
-        bounds: ObservationBounds(left: .1, top: .2, width: .3, height: .4),
+        bounds: const ObservationBounds(
+          left: .1,
+          top: .2,
+          width: .3,
+          height: .4,
+        ),
         modelIdentifier: 'test-model',
       ),
     );

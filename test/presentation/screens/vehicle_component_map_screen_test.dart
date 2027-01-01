@@ -144,6 +144,56 @@ void main() {
     expect(accepted, isNull);
   });
 
+  testWidgets('returns the tapped part at once when asked to', (tester) async {
+    VehicleComponentId? accepted;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: FilledButton(
+              onPressed: () async {
+                accepted = await Navigator.of(context).push<VehicleComponentId>(
+                  MaterialPageRoute(
+                    builder: (_) => const VehicleComponentMapScreen(
+                      items: [],
+                      returnOnTap: true,
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Open map'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open map'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('component-selection-sheet')), findsNothing);
+    expect(find.text('Select a component'), findsNothing);
+
+    final canvas = find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint && widget.painter is VehicleFindingsMapGeometry,
+    );
+    final tailgate = vehicleMapRegions(
+      VehicleView.top,
+    ).firstWhere((region) => region.componentId == VehicleComponentId.tailgate);
+    final transform = VehicleMapTransform(
+      VehicleMapGeometry.forView(VehicleView.top).size,
+      tester.getSize(canvas),
+    );
+    await tester.tapAt(
+      tester.getTopLeft(canvas) + transform.local(tailgate.anchor),
+    );
+    await tester.pumpAndSettle();
+    // Overlapping parts still have to be told apart.
+    await tester.tap(find.text('Tailgate'));
+    await tester.pumpAndSettle();
+    expect(accepted, VehicleComponentId.tailgate);
+    expect(find.byType(VehicleComponentMapScreen), findsNothing);
+  });
+
   testWidgets('overlapping rear closure asks between trunk lid and tailgate', (
     tester,
   ) async {

@@ -14,6 +14,7 @@ class VehicleComponentMapScreen extends StatefulWidget {
     this.suggestedComponents = const [],
     this.suggestionConfidence,
     this.onViewEvidence,
+    this.returnOnTap = false,
   });
 
   final List<VehicleFindingMapItem> items;
@@ -22,6 +23,10 @@ class VehicleComponentMapScreen extends StatefulWidget {
   final List<VehicleComponentId> suggestedComponents;
   final double? suggestionConfidence;
   final ValueChanged<String>? onViewEvidence;
+
+  /// Returns a component as soon as it is tapped, so the whole screen is the
+  /// map. Otherwise it is previewed first and accepted with a button.
+  final bool returnOnTap;
 
   @override
   State<VehicleComponentMapScreen> createState() =>
@@ -53,8 +58,13 @@ class _VehicleComponentMapScreenState extends State<VehicleComponentMapScreen> {
     return counts;
   }
 
-  void _select(VehicleComponentId componentId) =>
+  void _select(VehicleComponentId componentId) {
+    if (widget.returnOnTap) {
+      Navigator.pop(context, componentId);
+    } else {
       setState(() => _selected = componentId);
+    }
+  }
 
   void _resetView() => _transformationController.value = Matrix4.identity();
 
@@ -204,6 +214,7 @@ class _VehicleComponentMapScreenState extends State<VehicleComponentMapScreen> {
               onTap: _handleMapTap,
               onReset: _resetView,
             );
+            if (widget.returnOnTap) return map;
             final panel = _SelectionPanel(
               selectedComponent: _selected,
               items: selectedItems,
