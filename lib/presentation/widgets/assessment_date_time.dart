@@ -12,3 +12,19 @@ String formatAssessmentDateTime(BuildContext context, DateTime timestamp) {
   );
   return '$date at $time';
 }
+
+/// Like [formatAssessmentDateTime], but says "today" for the current day.
+String formatRecentAssessmentDateTime(
+  BuildContext context,
+  DateTime timestamp, {
+  DateTime? now,
+}) {
+  final text = formatAssessmentDateTime(context, timestamp);
+  if (!DateUtils.isSameDay(timestamp.toLocal(), now ?? DateTime.now())) {
+    return text;
+  }
+  final date = MaterialLocalizations.of(
+    context,
+  ).formatMediumDate(timestamp.toLocal());
+  return text.replaceFirst(date, 'today');
+}

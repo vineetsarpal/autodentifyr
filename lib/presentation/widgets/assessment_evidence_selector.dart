@@ -56,7 +56,7 @@ class AssessmentEvidenceSelector extends StatelessWidget {
             ),
             title: Text('Capture ${index + 1}'),
             subtitle: Text(
-              '${capture.source == CaptureSource.camera ? 'Camera still' : 'Imported image'} • ${formatAssessmentDateTime(context, capture.acceptedAt)}',
+              '${capture.source == CaptureSource.camera ? 'Camera still' : 'Imported image'}, ${formatAssessmentDateTime(context, capture.acceptedAt)}',
             ),
             onChanged: (selected) {
               final ids = List<String>.of(field.value ?? const []);

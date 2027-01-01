@@ -45,7 +45,7 @@ void main() {
       await tester.tap(find.text('Open map'));
       await tester.pumpAndSettle();
 
-      for (final label in ['FRONT', 'REAR', 'LEFT', 'RIGHT']) {
+      for (final label in ['Front', 'Rear', 'Left', 'Right']) {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.byType(ChoiceChip), findsNothing);
@@ -228,7 +228,7 @@ void main() {
       tester.getBottomLeft(mapFrame).dy,
       lessThanOrEqualTo(tester.getTopLeft(selectionSheet).dy),
     );
-    expect(find.text('REAR'), findsOneWidget);
+    expect(find.text('Rear'), findsOneWidget);
     expect(find.text('Use Hood'), findsOneWidget);
   });
 }

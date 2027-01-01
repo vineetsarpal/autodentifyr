@@ -91,7 +91,7 @@ void main() {
         );
         expect(find.text('Evidence is inconclusive.'), findsOneWidget);
         expect(find.text('The lower edge is obscured.'), findsOneWidget);
-        expect(find.text('Review Severity Assessment'), findsOneWidget);
+        expect(find.byType(AlertDialog), findsOneWidget);
 
         await tester.enterText(
           find.byKey(const Key('severity-additional-view')),
@@ -106,7 +106,7 @@ void main() {
           find.text('Device storage is temporarily unavailable.'),
           findsWidgets,
         );
-        expect(find.text('Review Severity Assessment'), findsOneWidget);
+        expect(find.byType(AlertDialog), findsOneWidget);
         expect(find.text('Evidence is inconclusive.'), findsOneWidget);
         expect(
           find.text('Capture an oblique lower-edge view.'),
@@ -115,7 +115,7 @@ void main() {
 
         await tester.tap(find.byKey(const Key('submit-severity-review')));
         await tester.pumpAndSettle();
-        expect(find.text('Review Severity Assessment'), findsNothing);
+        expect(find.byType(AlertDialog), findsNothing);
         expect(
           find.text(
             'Appraiser conclusion: Undetermined — Evidence insufficient',
@@ -161,7 +161,7 @@ void main() {
           find.text('Appraiser conclusion: Minor — Localized'),
           findsOneWidget,
         );
-        expect(find.text('Evidence Captures: capture-1'), findsOneWidget);
+        expect(find.text('Evidence: Capture 1'), findsOneWidget);
       },
     );
 
@@ -206,8 +206,8 @@ void main() {
           find.text('Suggestion source: synthetic-workflow-only-v1'),
           findsOneWidget,
         );
-        expect(find.text('Suggestion evidence: capture-1'), findsOneWidget);
-        expect(find.text('Reviewed by appraiser-1'), findsOneWidget);
+        expect(find.text('Suggestion evidence: Capture 1'), findsOneWidget);
+        expect(find.text('Reviewed by Alex Appraiser'), findsOneWidget);
         final reviewedAt = tester.widget<Text>(
           find.textContaining('Reviewed at '),
         );

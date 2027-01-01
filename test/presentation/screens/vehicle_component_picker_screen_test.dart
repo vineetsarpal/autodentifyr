@@ -1,3 +1,4 @@
+import 'package:autodentifyr/core/theme/theme.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -242,6 +243,31 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  for (final textScale in [1.0, 1.3, 2.0]) {
+    testWidgets(
+      'app theme keeps evidence details whole at ${textScale}x text',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(textScale)),
+              child: child!,
+            ),
+            home: VehicleComponentPickerScreen(evidence: _pickerEvidence()),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('swiping follows the lateral vehicle order in both directions', (
     tester,

@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:autodentifyr/core/theme/app_colors.dart';
+import 'package:autodentifyr/presentation/widgets/page_layout.dart';
 import 'package:autodentifyr/models/assessment.dart';
 import 'package:autodentifyr/presentation/controllers/assessment_evidence_controller.dart';
 import 'package:autodentifyr/presentation/widgets/assessment_date_time.dart';
@@ -41,32 +43,28 @@ class _AssessmentEvidenceScreenState extends State<AssessmentEvidenceScreen> {
     appBar: AppBar(title: const Text('Assessment evidence')),
     bottomNavigationBar: widget.onContinue == null
         ? null
-        : SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: ListenableBuilder(
-                listenable: widget.controller,
-                builder: (context, _) {
-                  final state = widget.controller.state;
-                  return FilledButton(
-                    key: const Key('continue-assessment'),
-                    onPressed:
-                        state.phase == AssessmentEvidencePhase.ready &&
-                            state.pendingEvidence == null
-                        ? widget.onContinue
-                        : null,
-                    child: state.phase == AssessmentEvidencePhase.saving
-                        ? const Text('Saving to device...')
-                        : const Text('Continue to findings'),
-                  );
-                },
-              ),
-            ),
+        : ListenableBuilder(
+            listenable: widget.controller,
+            builder: (context, _) {
+              final state = widget.controller.state;
+              return PageAction(
+                buttonKey: const Key('continue-assessment'),
+                onPressed:
+                    state.phase == AssessmentEvidencePhase.ready &&
+                        state.pendingEvidence == null
+                    ? widget.onContinue
+                    : null,
+                label: state.phase == AssessmentEvidencePhase.saving
+                    ? 'Saving to device...'
+                    : 'Continue to findings',
+              );
+            },
           ),
     body: SafeArea(
       child: ListenableBuilder(
         listenable: widget.controller,
-        builder: (context, _) => _buildState(widget.controller.state),
+        builder: (context, _) =>
+            PageContent(child: _buildState(widget.controller.state)),
       ),
     ),
   );
@@ -101,7 +99,7 @@ class _AssessmentEvidenceScreenState extends State<AssessmentEvidenceScreen> {
               state.phase == AssessmentEvidencePhase.acquisitionFailed,
         ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
         child: Align(
           alignment: Alignment.centerLeft,
           child: Text(
@@ -116,7 +114,10 @@ class _AssessmentEvidenceScreenState extends State<AssessmentEvidenceScreen> {
         child: assessment.captures.isEmpty
             ? const Center(child: Text('No accepted Captures yet.'))
             : ListView.separated(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
                 itemCount: assessment.captures.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) => _CaptureCard(
@@ -128,7 +129,7 @@ class _AssessmentEvidenceScreenState extends State<AssessmentEvidenceScreen> {
               ),
       ),
       Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Row(
           children: [
             Expanded(
@@ -192,7 +193,7 @@ class _AssessmentEvidenceScreenState extends State<AssessmentEvidenceScreen> {
         state.phase == AssessmentEvidencePhase.inferenceFailed;
     final saveFailed = state.phase == AssessmentEvidencePhase.saveFailed;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       children: [
         Text(
           'Review evidence',
@@ -213,9 +214,11 @@ class _AssessmentEvidenceScreenState extends State<AssessmentEvidenceScreen> {
               pending.annotatedImageBytes,
               key: const Key('review-evidence-annotated-image'),
               fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => const ColoredBox(
-                color: Colors.black12,
-                child: Center(child: Icon(Icons.image_outlined, size: 48)),
+              errorBuilder: (context, _, _) => ColoredBox(
+                color: AppThemeColors.of(context).tint,
+                child: const Center(
+                  child: Icon(Icons.image_outlined, size: 48),
+                ),
               ),
             ),
           ),
@@ -300,7 +303,11 @@ class _CaptureCard extends StatelessWidget {
             : 'Imported image',
       ),
       subtitle: Text(
-        '${capture.orientation.name} • ${formatAssessmentDateTime(context, capture.capturedAt)}',
+        [
+          formatAssessmentDateTime(context, capture.capturedAt),
+          if (capture.orientation != CaptureOrientation.unknown)
+            capture.orientation.name,
+        ].join(', '),
       ),
       trailing: onRemove == null
           ? null

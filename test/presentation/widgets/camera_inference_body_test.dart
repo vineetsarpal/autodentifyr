@@ -33,7 +33,7 @@ void main() {
       int rebuildKey = 0,
     }) => tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.darkThemeMode,
+        theme: AppTheme.light,
         home: Scaffold(
           body: CameraInferenceBody(
             controller: controller,
@@ -54,7 +54,7 @@ void main() {
         await pumpBody(tester);
         controller.onDetectionResults([_result(.1)]);
         await tester.pump();
-        expect(find.text('DETECTIONS: 1'), findsOneWidget);
+        expect(find.text('Detections: 1'), findsOneWidget);
         expect(find.text('\$450'), findsNWidgets(2));
         final camera = tester.widget(find.byType(CameraInferenceContent));
         final controls = tester.widget(find.byType(CameraControls));
@@ -83,7 +83,7 @@ void main() {
         }
         controller.onDetectionResults([]);
         await tester.pump();
-        expect(find.text('DETECTIONS: 0'), findsOneWidget);
+        expect(find.text('Detections: 0'), findsOneWidget);
         expect(find.text('\$450'), findsNothing);
         expect(
           tester.widget(find.byType(CameraInferenceContent)),
@@ -117,10 +117,10 @@ void main() {
         await tester.tap(find.byIcon(Icons.adjust));
         await tester.pump();
         expect(find.byType(Slider), findsOneWidget);
-        expect(find.text('CONFIDENCE THRESHOLD: 0.50'), findsOneWidget);
+        expect(find.text('Confidence threshold: 0.50'), findsOneWidget);
         tester.widget<Slider>(find.byType(Slider)).onChanged!(.7);
         await tester.pump();
-        expect(find.text('CONFIDENCE THRESHOLD: 0.70'), findsOneWidget);
+        expect(find.text('Confidence threshold: 0.70'), findsOneWidget);
         expect(controller.yoloController.confidenceThreshold, .7);
         await tester.tap(find.text('1.0x'));
         await tester.pump();

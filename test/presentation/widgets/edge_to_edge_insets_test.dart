@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('app bar overlay style does not request deprecated bar colors', () {
-    final style = AppTheme.darkThemeMode.appBarTheme.systemOverlayStyle;
+    final style = AppTheme.light.appBarTheme.systemOverlayStyle;
 
     expect(style, isNotNull);
     expect(style!.statusBarColor, isNull);
@@ -81,7 +81,7 @@ void main() {
     );
 
     expect(
-      tester.getTopLeft(find.text('DETECTIONS: 0')).dx,
+      tester.getTopLeft(find.text('Detections: 0')).dx,
       greaterThanOrEqualTo(200),
     );
   });

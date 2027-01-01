@@ -34,6 +34,7 @@ class CameraInferenceOverlay extends StatelessWidget {
                 detectionCount: controller.detectionCount,
                 currentFps: controller.currentFps,
                 totalPriceEstimate: controller.totalPriceEstimate,
+                unpricedCount: controller.unpricedCount,
               ),
             ),
             const SizedBox(height: 8),
@@ -51,7 +52,7 @@ class CameraInferenceOverlay extends StatelessWidget {
     if (controller.activeSlider == SliderType.confidence) {
       return ThresholdPill(
         label:
-            'CONFIDENCE THRESHOLD: ${controller.confidenceThreshold.toStringAsFixed(2)}',
+            'Confidence threshold: ${controller.confidenceThreshold.toStringAsFixed(2)}',
       );
     }
     return const SizedBox.shrink();

@@ -63,6 +63,17 @@ void main() {
       });
     });
 
+    test('leaves damage without a fixed price out of the total', () {
+      controller.onDetectionResults([
+        _result('front-bumper-dent'),
+        _result('paint-chip'),
+      ]);
+      expect(controller.totalPriceEstimate, 400);
+      expect(controller.unpricedCount, 1);
+      controller.onDetectionResults(const []);
+      expect(controller.unpricedCount, 0);
+    });
+
     test(
       'updates stats when price or count changes, including empty results',
       () {
@@ -73,7 +84,7 @@ void main() {
           _result('UNKNOWN'),
           _result('BONNET-DENT'),
         ]);
-        expect(controller.totalPriceEstimate, 700);
+        expect(controller.totalPriceEstimate, 450);
         expect(controller.detectionCount, 2);
         controller.onDetectionResults([]);
         expect(controller.totalPriceEstimate, 0);

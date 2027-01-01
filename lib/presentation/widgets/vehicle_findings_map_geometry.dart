@@ -82,6 +82,7 @@ class VehicleFindingsMapGeometry extends CustomPainter {
     required this.ink,
     required this.detail,
     required this.paper,
+    required this.selection,
   });
 
   final VehicleView view;
@@ -91,6 +92,9 @@ class VehicleFindingsMapGeometry extends CustomPainter {
   final Color ink;
   final Color detail;
   final Color paper;
+
+  /// Fills the selected component.
+  final Color selection;
 
   VehicleMapGeometry get geometry => VehicleMapGeometry.forView(view);
 
@@ -107,27 +111,22 @@ class VehicleFindingsMapGeometry extends CustomPainter {
       ..strokeWidth = 1.4
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    for (final part in model.parts) {
+    // The selected component last, so its outline is not covered.
+    for (final part in [
+      ...model.parts.where((part) => part.componentId != selectedComponent),
+      ...model.parts.where((part) => part.componentId == selectedComponent),
+    ]) {
       final selected = part.componentId == selectedComponent;
       if (selected) {
-        final halo = Paint()
-          ..color = paper
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 8
-          ..strokeJoin = StrokeJoin.round;
-        canvas.drawPath(part.path, halo);
-        final focus = Paint()
-          ..color = ink
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 4.5
-          ..strokeJoin = StrokeJoin.round;
-        canvas.drawPath(part.path, focus);
-        final inner = Paint()
-          ..color = paper
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2
-          ..strokeJoin = StrokeJoin.round;
-        canvas.drawPath(part.path, inner);
+        canvas.drawPath(part.path, Paint()..color = selection);
+        canvas.drawPath(
+          part.path,
+          Paint()
+            ..color = ink
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3
+            ..strokeJoin = StrokeJoin.round,
+        );
       } else {
         final fill = Paint()
           ..color = ink.withValues(alpha: .025)
@@ -214,6 +213,7 @@ class VehicleFindingsMapGeometry extends CustomPainter {
       ink != oldDelegate.ink ||
       detail != oldDelegate.detail ||
       paper != oldDelegate.paper ||
+      selection != oldDelegate.selection ||
       onComponentSelected != oldDelegate.onComponentSelected;
 
   @override
@@ -221,13 +221,15 @@ class VehicleFindingsMapGeometry extends CustomPainter {
       shouldRepaint(oldDelegate);
 }
 
+const _minimumTouch = 48.0;
+
 /// Exact path hit takes priority. Small/missed shapes receive an expanded
-/// 44-pixel touch bound; overlapping expanded targets resolve to nearest anchor.
+/// 48-pixel touch bound; overlapping expanded targets resolve to nearest anchor.
 VehicleComponentId? hitTestVehicleMap(
   VehicleView view,
   Size target,
   Offset localPosition, {
-  double minimumTouchSize = 44,
+  double minimumTouchSize = _minimumTouch,
 }) {
   final model = VehicleMapGeometry.forView(view);
   final transform = VehicleMapTransform(model.size, target);
@@ -254,13 +256,19 @@ VehicleComponentId? hitTestVehicleMap(
   return candidates.first.componentId;
 }
 
-Rect _minimumTouchBounds(Rect rect, Size canvas, [double minimum = 44]) {
-  final width = math.max(rect.width, minimum);
-  final height = math.max(rect.height, minimum);
-  return Rect.fromCenter(
-    center: rect.center,
-    width: math.min(width, canvas.width),
-    height: math.min(height, canvas.height),
+Rect _minimumTouchBounds(
+  Rect rect,
+  Size canvas, [
+  double minimum = _minimumTouch,
+]) {
+  final width = math.min(math.max(rect.width, minimum), canvas.width);
+  final height = math.min(math.max(rect.height, minimum), canvas.height);
+  // Parts at the edge, such as bumpers, grow inwards to keep the full size.
+  return Rect.fromLTWH(
+    (rect.center.dx - width / 2).clamp(0, canvas.width - width),
+    (rect.center.dy - height / 2).clamp(0, canvas.height - height),
+    width,
+    height,
   );
 }
 
@@ -586,7 +594,7 @@ List<VehicleComponentId> hitTestVehicleMapCandidates(
   VehicleView view,
   Size target,
   Offset localPosition, {
-  double minimumTouchSize = 44,
+  double minimumTouchSize = _minimumTouch,
 }) {
   final model = VehicleMapGeometry.forView(view);
   final transform = VehicleMapTransform(model.size, target);

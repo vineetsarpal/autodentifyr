@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ultralytics_yolo/models/yolo_result.dart';
 import 'package:autodentifyr/presentation/controllers/camera_inference_controller.dart';
-import 'package:autodentifyr/core/theme/app_palette.dart';
+import 'package:autodentifyr/core/theme/app_colors.dart';
 
 /// An overlay that draws price estimates next to detected bounding boxes
 class BoundingBoxOverlay extends StatelessWidget {
@@ -34,21 +34,23 @@ class BoundingBoxOverlay extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppPalette.yellowColor,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(4),
                   boxShadow: [
                     BoxShadow(
-                      color: AppPalette.blackColor.withValues(alpha: 0.3),
+                      color: AppColors.photoBackground.withValues(alpha: 0.3),
                       blurRadius: 4,
                       offset: const Offset(0, 2),
                     ),
                   ],
                 ),
                 child: Text(
-                  '\$${price.toStringAsFixed(0)}',
+                  price == null
+                      ? 'Not priced'
+                      : '\$${price.toStringAsFixed(0)}',
                   style: const TextStyle(
-                    color: AppPalette.blackColor,
-                    fontSize: 12,
+                    color: AppColors.ink,
+                    fontSize: 14,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

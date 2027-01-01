@@ -1,51 +1,28 @@
+import 'package:autodentifyr/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
-import 'package:autodentifyr/core/theme/app_palette.dart';
-import 'package:autodentifyr/presentation/widgets/display_sized_asset_image.dart';
 
-/// A circular control button that can display an icon, image, or text
+/// A round button that stays readable on top of the live camera.
 class ControlButton extends StatelessWidget {
   const ControlButton({
     super.key,
-    required this.content,
+    required this.tooltip,
     required this.onPressed,
+    required this.child,
   });
 
-  final dynamic content;
+  final String tooltip;
   final VoidCallback onPressed;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    return CircleAvatar(
-      radius: 24,
-      backgroundColor: AppPalette.blackColor.withValues(alpha: 0.2),
-      child: _buildContent(),
-    );
-  }
-
-  Widget _buildContent() {
-    if (content is IconData) {
-      return IconButton(
-        icon: Icon(content, color: AppPalette.whiteColor),
-        onPressed: onPressed,
-      );
-    } else if (content.toString().contains('assets/')) {
-      return IconButton(
-        icon: DisplaySizedAssetImage(
-          asset: content,
-          width: 24,
-          height: 24,
-          color: AppPalette.whiteColor,
-        ),
-        onPressed: onPressed,
-      );
-    } else {
-      return TextButton(
-        onPressed: onPressed,
-        child: Text(
-          content,
-          style: const TextStyle(color: AppPalette.whiteColor, fontSize: 12),
-        ),
-      );
-    }
-  }
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    onPressed: onPressed,
+    style: IconButton.styleFrom(
+      backgroundColor: AppColors.photoScrim,
+      foregroundColor: AppColors.surface,
+      fixedSize: const Size.square(48),
+    ),
+    icon: FittedBox(fit: BoxFit.scaleDown, child: child),
+  );
 }

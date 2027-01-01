@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:ultralytics_yolo/models/yolo_result.dart';
 import 'package:ultralytics_yolo/widgets/yolo_controller.dart';
 import 'package:ultralytics_yolo/utils/error_handler.dart';
+import 'package:autodentifyr/models/damage_prices.dart';
 import 'package:autodentifyr/models/models.dart';
 import 'package:autodentifyr/services/model_manager.dart';
 
@@ -18,6 +19,7 @@ class CameraInferenceController extends ChangeNotifier {
   int _frameCount = 0;
   DateTime _lastFpsUpdate = DateTime.now();
   double _totalPriceEstimate = 0.0;
+  int _unpricedCount = 0;
   List<YOLOResult> _currentResults = [];
   final Set<String> _discoveredLabels = {};
 
@@ -53,7 +55,7 @@ class CameraInferenceController extends ChangeNotifier {
   final _statsChanges = ChangeNotifier();
   final _controlChanges = ChangeNotifier();
   final _captureChanges = ChangeNotifier();
-  (int, String, String) _lastDisplayedStats = (0, '0.0', '0');
+  (int, String, String, int) _lastDisplayedStats = (0, '0.0', '0', 0);
 
   Listenable get modelChanges => _modelChanges;
   Listenable get detectionChanges => _detectionChanges;
@@ -65,6 +67,9 @@ class CameraInferenceController extends ChangeNotifier {
   int get detectionCount => _detectionCount;
   double get currentFps => _currentFps;
   double get totalPriceEstimate => _totalPriceEstimate;
+
+  /// Current detections that [totalPriceEstimate] leaves out.
+  int get unpricedCount => _unpricedCount;
   List<YOLOResult> get currentResults => _currentResults;
   double get confidenceThreshold => _confidenceThreshold;
   SliderType get activeSlider => _activeSlider;
@@ -135,6 +140,7 @@ class CameraInferenceController extends ChangeNotifier {
       _detectionCount,
       _currentFps.toStringAsFixed(1),
       _totalPriceEstimate.toStringAsFixed(0),
+      _unpricedCount,
     );
     if (displayed == _lastDisplayedStats) return;
     _lastDisplayedStats = displayed;
@@ -150,35 +156,16 @@ class CameraInferenceController extends ChangeNotifier {
     }
   }
 
-  /// Map of damage types to estimated repair costs
-  static const Map<String, double> _damagePrices = {
-    'front-windscreen-damage': 450.0,
-    'headlight-damage': 400.0,
-    'rear-windscreen-damage': 400.0,
-    'runningboard-damage': 450.0,
-    'sidemirror-damage': 300.0,
-    'taillight-damage': 300.0,
-    'bonnet-dent': 450.0,
-    'boot-dent': 450.0,
-    'doorouter-dent': 500.0,
-    'fender-dent': 400.0,
-    'front-bumper-dent': 500.0,
-    'quaterpanel-dent': 600.0,
-    'rear-bumper-dent': 500.0,
-    'roof-dent': 600.0,
-  };
-
   void _calculatePrice(List<YOLOResult> results) {
-    double total = 0;
-    for (final result in results) {
-      total += getPriceForLabel(result.className);
-    }
-    _totalPriceEstimate = total;
+    final prices = results
+        .map((result) => getPriceForLabel(result.className))
+        .nonNulls;
+    _totalPriceEstimate = prices.fold(0, (total, price) => total + price);
+    _unpricedCount = results.length - prices.length;
   }
 
-  double getPriceForLabel(String label) {
-    return _damagePrices[label.toLowerCase()] ?? 250.0;
-  }
+  /// Null when this type of damage has no fixed price.
+  double? getPriceForLabel(String label) => damagePriceOf(label);
 
   /// Handle performance metrics
   void onPerformanceMetrics(double fps) {

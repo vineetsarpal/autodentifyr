@@ -2,7 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'package:autodentifyr/core/theme/app_colors.dart';
+
 import 'package:autodentifyr/models/assessment.dart';
+import 'package:autodentifyr/models/damage_names.dart';
 import 'package:autodentifyr/models/vehicle_component.dart';
 import 'package:autodentifyr/presentation/controllers/assessment_finding_review_controller.dart';
 import 'package:autodentifyr/presentation/controllers/assessment_progress.dart';
@@ -11,7 +14,9 @@ import 'package:autodentifyr/presentation/models/vehicle_finding_map_item.dart';
 import 'package:autodentifyr/presentation/screens/vehicle_component_map_screen.dart';
 import 'package:autodentifyr/presentation/screens/vehicle_component_picker_screen.dart';
 import 'package:autodentifyr/presentation/widgets/assessment_evidence_selector.dart';
+import 'package:autodentifyr/presentation/widgets/focused_finding_view.dart';
 import 'package:autodentifyr/presentation/widgets/observation_evidence.dart';
+import 'package:autodentifyr/presentation/widgets/page_layout.dart';
 import 'package:autodentifyr/presentation/widgets/vehicle_component_selector.dart';
 import 'package:autodentifyr/services/vehicle_component_detector_adapter.dart';
 
@@ -95,40 +100,11 @@ class _AssessmentFindingReviewScreenState
               ),
             ],
     ),
-    bottomNavigationBar: widget.onContinue == null
-        ? null
-        : SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: ListenableBuilder(
-                listenable: widget.controller,
-                builder: (context, _) {
-                  final state = widget.controller.state;
-                  final assessment = state.assessment;
-                  final remaining = assessment == null
-                      ? null
-                      : AssessmentProgress.fromAssessment(
-                          assessment,
-                        ).outstandingFor(AssessmentStage.findings);
-                  return FilledButton(
-                    key: const Key('continue-assessment'),
-                    onPressed:
-                        state.phase == FindingReviewPhase.ready &&
-                            remaining == 0
-                        ? widget.onContinue
-                        : null,
-                    child: state.phase == FindingReviewPhase.saving
-                        ? const Text('Saving to device...')
-                        : Text(
-                            remaining == 0
-                                ? 'Continue to severity'
-                                : 'Review ${remaining ?? 0} remaining',
-                          ),
-                  );
-                },
-              ),
-            ),
-          ),
+    bottomNavigationBar: ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) =>
+          _buildBottomBar(widget.controller.state) ?? const SizedBox.shrink(),
+    ),
     body: SafeArea(
       child: ListenableBuilder(
         listenable: widget.controller,
@@ -136,6 +112,50 @@ class _AssessmentFindingReviewScreenState
       ),
     ),
   );
+
+  /// The decision on the current finding, or the way on once all are reviewed.
+  Widget? _buildBottomBar(FindingReviewControllerState state) {
+    final assessment = state.assessment;
+    final isSaving = state.phase == FindingReviewPhase.saving;
+    if (_isMergeMode) return null;
+    if (assessment != null) {
+      final finding = _pendingFindings(assessment).firstOrNull;
+      if (finding != null) {
+        final component = _quickConfirmComponent(assessment, finding);
+        final canConfirm =
+            component != null &&
+            (finding.damageType?.trim().isNotEmpty ?? false) &&
+            finding.additionalViewRequests.isEmpty;
+        return FindingDecisionBar(
+          findingId: finding.id,
+          canConfirm: canConfirm,
+          onNotDamage: isSaving ? null : () => _notDamage(finding),
+          onConfirm: isSaving
+              ? null
+              : () => canConfirm
+                    ? _quickConfirm(finding, component)
+                    : _confirm(finding),
+        );
+      }
+    }
+    if (widget.onContinue == null) return null;
+    final remaining = assessment == null
+        ? null
+        : AssessmentProgress.fromAssessment(
+            assessment,
+          ).outstandingFor(AssessmentStage.findings);
+    return PageAction(
+      buttonKey: const Key('continue-assessment'),
+      onPressed: state.phase == FindingReviewPhase.ready && remaining == 0
+          ? widget.onContinue
+          : null,
+      label: isSaving
+          ? 'Saving to device...'
+          : remaining == 0
+          ? 'Continue to severity'
+          : 'Review ${remaining ?? 0} remaining',
+    );
+  }
 
   Widget _buildState(FindingReviewControllerState state) {
     if (state.phase == FindingReviewPhase.idle ||
@@ -162,33 +182,66 @@ class _AssessmentFindingReviewScreenState
               child: Text(state.message!),
             ),
           ),
-        Padding(
-          padding: const EdgeInsets.all(16),
+        Expanded(
           child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              focusedFinding == null
-                  ? 'All findings reviewed'
-                  : 'Finding 1 of ${pendingFindings.length}',
-              key: const Key('finding-review-progress'),
-              style: Theme.of(context).textTheme.titleLarge,
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: SingleChildScrollView(
+                // A new finding starts at the top, not where the last one was.
+                key: ValueKey(focusedFinding?.id),
+                padding: const EdgeInsets.only(top: 4, bottom: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (focusedFinding != null)
+                      _buildFocusedFinding(
+                        assessment,
+                        focusedFinding,
+                        pendingFindings.length,
+                      )
+                    else
+                      _buildNothingPending(reviewedFindings.isNotEmpty),
+                    if (reviewedFindings.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: _buildReviewedFindings(reviewedFindings),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            children: [
-              if (focusedFinding != null)
-                _buildFocusedFinding(assessment, focusedFinding),
-              if (reviewedFindings.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                _buildReviewedFindings(reviewedFindings),
-              ],
-            ],
-          ),
-        ),
       ],
+    );
+  }
+
+  Widget _buildNothingPending(bool hasReviewed) {
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              hasReviewed ? 'All findings reviewed' : 'No findings to review',
+              key: const Key('finding-review-progress'),
+              style: textTheme.headlineMedium,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Detection can miss damage. If you see any on the vehicle, '
+            'choose Add finding from the menu above.',
+            style: textTheme.bodyMedium?.copyWith(
+              color: AppThemeColors.of(context).mutedInk,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -207,10 +260,7 @@ class _AssessmentFindingReviewScreenState
             child: CheckboxListTile(
               key: Key('select-${finding.id}'),
               value: _selectedFindingIds.contains(finding.id),
-              title: Text(
-                '${_componentLabel(finding.vehicleComponentId)} • '
-                '${finding.damageType ?? 'Damage type not recorded'}',
-              ),
+              title: Text(_findingLabel(finding)),
               subtitle: Text(_reviewLabel(finding)),
               onChanged: (selected) => setState(() {
                 if (selected ?? false) {
@@ -260,15 +310,14 @@ class _AssessmentFindingReviewScreenState
   Widget _buildReviewedFindings(List<DamageFinding> findings) => Card(
     child: ExpansionTile(
       key: const Key('reviewed-findings'),
+      // The card already draws an outline.
+      shape: const Border(),
       title: Text('Reviewed (${findings.length})'),
       children: [
         for (final finding in findings)
           ListTile(
             key: Key('reviewed-finding-${finding.id}'),
-            title: Text(
-              '${_componentLabel(finding.vehicleComponentId)} • '
-              '${finding.damageType ?? 'Damage type not recorded'}',
-            ),
+            title: Text(_findingLabel(finding)),
             subtitle: Text(_reviewLabel(finding)),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => finding.reviewState == FindingReviewState.confirmed
@@ -282,103 +331,54 @@ class _AssessmentFindingReviewScreenState
   Widget _buildFocusedFinding(
     IntakeAssessment assessment,
     DamageFinding finding,
+    int total,
   ) {
-    final observations = assessment.observations
-        .where((observation) => finding.observationIds.contains(observation.id))
-        .toList(growable: false);
-    final quickComponent = _quickConfirmComponent(assessment, finding);
-    final canQuickConfirm =
-        quickComponent != null &&
-        (finding.damageType?.trim().isNotEmpty ?? false) &&
-        finding.additionalViewRequests.isEmpty;
-    return Card(
+    final component = _quickConfirmComponent(assessment, finding);
+    return FocusedFindingView(
       key: Key('focused-finding-${finding.id}'),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Suggested finding',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                PopupMenuButton<String>(
-                  key: Key('finding-more-actions-${finding.id}'),
-                  tooltip: 'More finding actions',
-                  onSelected: (action) => _handleFindingAction(action, finding),
-                  itemBuilder: (context) => const [
-                    PopupMenuItem(
-                      value: 'uncertainty',
-                      child: Text('Need more evidence'),
-                    ),
-                    PopupMenuItem(
-                      value: 'undetermined',
-                      child: Text('Cannot determine'),
-                    ),
-                    PopupMenuItem(value: 'split', child: Text('Split finding')),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            for (final observation in observations)
-              ..._buildObservationEvidence(assessment, observation),
-            Text('Suggested', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ActionChip(
-                  key: const Key('focused-component'),
-                  avatar: const Icon(Icons.directions_car_outlined),
-                  label: Text(
-                    quickComponent == null
-                        ? 'Choose component'
-                        : _componentLabel(quickComponent),
-                  ),
-                  onPressed: () => _confirm(finding),
-                ),
-                ActionChip(
-                  key: const Key('focused-damage-type'),
-                  avatar: const Icon(Icons.build_outlined),
-                  label: Text(finding.damageType ?? 'Add damage type'),
-                  onPressed: () => _confirm(finding),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    key: Key('not-damage-${finding.id}'),
-                    onPressed: () => _notDamage(finding),
-                    child: const Text('Not damage'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton(
-                    key: Key('confirm-and-next-${finding.id}'),
-                    onPressed: () => canQuickConfirm
-                        ? _quickConfirm(finding, quickComponent)
-                        : _confirm(finding),
-                    child: Text(
-                      canQuickConfirm ? 'Confirm & next' : 'Review details',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+      finding: finding,
+      number: 1,
+      total: total,
+      component: component,
+      evidence: [
+        for (final observation in assessment.observations)
+          if (finding.observationIds.contains(observation.id))
+            if (_captureById(assessment, observation.captureId)
+                case final capture?)
+              (capture: capture, observation: observation),
+      ],
+      supportingCapture: assessment.captures
+          .where((capture) => finding.supportingCaptureIds.contains(capture.id))
+          .firstOrNull,
+      menu: PopupMenuButton<String>(
+        key: Key('finding-more-actions-${finding.id}'),
+        tooltip: 'More finding actions',
+        icon: const Icon(Icons.more_horiz),
+        onSelected: (action) => _handleFindingAction(action, finding),
+        itemBuilder: (context) => const [
+          PopupMenuItem(
+            value: 'uncertainty',
+            child: Text('Need more evidence'),
+          ),
+          PopupMenuItem(value: 'undetermined', child: Text('Cannot determine')),
+          PopupMenuItem(value: 'split', child: Text('Split finding')),
+        ],
       ),
+      onOpenEvidence: _showObservationEvidence,
+      onOpenCapture: _showCaptureEvidence,
+      onOpenMap: () => _chooseComponentFor(finding, component),
+      onReview: () => _confirm(finding),
     );
+  }
+
+  /// Opens the vehicle map, then the review form if a component was picked.
+  Future<void> _chooseComponentFor(
+    DamageFinding finding,
+    VehicleComponentId? current,
+  ) async {
+    final selected = await _chooseComponent(initialComponent: current);
+    if (!mounted || selected == null || selected == current) return;
+    await _confirm(finding, component: selected);
   }
 
   void _handleAssessmentAction(String action) {
@@ -599,71 +599,6 @@ class _AssessmentFindingReviewScreenState
       );
   }
 
-  List<Widget> _buildObservationEvidence(
-    IntakeAssessment assessment,
-    DamageObservation observation,
-  ) {
-    final capture = _captureById(assessment, observation.captureId);
-    final captureSource = switch (capture?.source) {
-      CaptureSource.camera => 'Camera still',
-      CaptureSource.import => 'Imported image',
-      null => 'Capture',
-    };
-    return [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (capture != null) ...[
-            Semantics(
-              button: true,
-              label: 'Enlarge model evidence for ${observation.rawClass}',
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  key: Key('open-finding-observation-${observation.id}'),
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => _showObservationEvidence(capture, observation),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: SizedBox.square(
-                      dimension: 72,
-                      child: ObservationImageOverlay(
-                        capture: capture,
-                        observation: observation,
-                        imageKey: Key(
-                          'finding-observation-image-${observation.id}',
-                        ),
-                        boundsKey: Key(
-                          'finding-thumbnail-bounds-${observation.id}',
-                        ),
-                        outlineColor: Theme.of(context).colorScheme.tertiary,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Suggested ${observation.rawClass} • '
-                  '${(observation.confidence * 100).toStringAsFixed(1)}% confidence',
-                ),
-                const SizedBox(height: 4),
-                Text(captureSource),
-              ],
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 8),
-    ];
-  }
-
   Future<void> _showObservationEvidence(
     Capture capture,
     DamageObservation observation,
@@ -738,20 +673,23 @@ class _AssessmentFindingReviewScreenState
     FindingReviewState.dismissed => 'Dismissed',
   };
 
-  Future<void> _confirm(DamageFinding finding) async {
+  Future<void> _confirm(
+    DamageFinding finding, {
+    VehicleComponentId? component,
+  }) async {
     await _showFields(
       title: 'Review finding',
       finding: finding,
       fields: [
         _Field(
           'vehicleComponent',
-          'Vehicle Component',
+          'Vehicle component',
           'vehicle-component',
-          finding.vehicleComponentId?.wireValue ?? '',
+          (component ?? finding.vehicleComponentId)?.wireValue ?? '',
         ),
         _Field(
           'damageType',
-          'Damage Type',
+          'Damage type',
           'damage-type',
           finding.damageType ?? '',
         ),
@@ -778,18 +716,18 @@ class _AssessmentFindingReviewScreenState
 
   Future<void> _edit(DamageFinding finding) async {
     await _showFields(
-      title: 'Edit Finding',
+      title: 'Edit finding',
       finding: finding,
       fields: [
         _Field(
           'vehicleComponent',
-          'Vehicle Component',
+          'Vehicle component',
           'vehicle-component',
           finding.vehicleComponentId?.wireValue ?? '',
         ),
         _Field(
           'damageType',
-          'Damage Type',
+          'Damage type',
           'damage-type',
           finding.damageType ?? '',
         ),
@@ -817,7 +755,7 @@ class _AssessmentFindingReviewScreenState
 
   Future<void> _dismiss(DamageFinding finding) async {
     await _showFields(
-      title: 'Dismiss Finding',
+      title: 'Dismiss finding',
       fields: const [
         _Field('reason', 'Reason', 'reason'),
         _Field(
@@ -838,15 +776,15 @@ class _AssessmentFindingReviewScreenState
 
   Future<void> _addManual({VehicleComponentId? initialComponent}) async {
     await _showFields(
-      title: 'Add manual Finding',
+      title: 'Add finding',
       fields: [
         _Field(
           'vehicleComponent',
-          'Vehicle Component',
+          'Vehicle component',
           'vehicle-component',
           initialComponent?.wireValue ?? '',
         ),
-        const _Field('damageType', 'Damage Type', 'damage-type'),
+        const _Field('damageType', 'Damage type', 'damage-type'),
         const _Field('captures', 'Supporting Capture IDs', 'capture-ids'),
         const _Field(
           'observations',
@@ -995,7 +933,7 @@ class _AssessmentFindingReviewScreenState
 
   Future<void> _markUndetermined(DamageFinding finding) async {
     await _showFields(
-      title: 'Mark Undetermined',
+      title: 'Cannot determine',
       fields: const [
         _Field('reason', 'Reason', 'reason'),
         _Field(
@@ -1016,10 +954,10 @@ class _AssessmentFindingReviewScreenState
 
   Future<void> _mergeSelected() async {
     await _showFields(
-      title: 'Merge Findings',
+      title: 'Merge findings',
       fields: const [
-        _Field('vehicleComponent', 'Vehicle Component', 'vehicle-component'),
-        _Field('damageType', 'Damage Type', 'damage-type'),
+        _Field('vehicleComponent', 'Vehicle component', 'vehicle-component'),
+        _Field('damageType', 'Damage type', 'damage-type'),
         _Field('reason', 'Reason', 'reason'),
         _Field(
           'override',
@@ -1054,10 +992,10 @@ class _AssessmentFindingReviewScreenState
 
   Future<void> _split(DamageFinding finding) async {
     await _showFields(
-      title: 'Split Finding',
+      title: 'Split finding',
       fields: const [
-        _Field('part1Component', 'First Vehicle Component', 'part-1-component'),
-        _Field('part1Type', 'First Damage Type', 'part-1-type'),
+        _Field('part1Component', 'First vehicle component', 'part-1-component'),
+        _Field('part1Type', 'First damage type', 'part-1-type'),
         _Field(
           'part1Observations',
           'First Observation IDs',
@@ -1066,10 +1004,10 @@ class _AssessmentFindingReviewScreenState
         _Field('part1Captures', 'First Capture IDs', 'part-1-captures'),
         _Field(
           'part2Component',
-          'Second Vehicle Component',
+          'Second vehicle component',
           'part-2-component',
         ),
-        _Field('part2Type', 'Second Damage Type', 'part-2-type'),
+        _Field('part2Type', 'Second damage type', 'part-2-type'),
         _Field(
           'part2Observations',
           'Second Observation IDs',
@@ -1145,14 +1083,7 @@ class _AssessmentFindingReviewScreenState
     final existingFindings = _existingFindingsFor(assessment, finding);
     final controllers = {
       for (final field in fields)
-        field.name: TextEditingController(
-          text:
-              componentIsSuggestion &&
-                  !hasExistingComponent &&
-                  field.name == 'vehicleComponent'
-              ? ''
-              : field.initial,
-        ),
+        field.name: TextEditingController(text: field.initial),
     };
     final formKey = GlobalKey<FormState>();
     String? saveError;
@@ -1185,12 +1116,7 @@ class _AssessmentFindingReviewScreenState
                             ? VehicleComponentSelector(
                                 key: Key(field.keyName),
                                 label: field.label,
-                                value:
-                                    componentIsSuggestion &&
-                                        !hasExistingComponent &&
-                                        field.name == 'vehicleComponent'
-                                    ? null
-                                    : field.initial.isEmpty
+                                value: field.initial.isEmpty
                                     ? null
                                     : VehicleComponentId.fromWire(
                                         field.initial,
@@ -1232,40 +1158,32 @@ class _AssessmentFindingReviewScreenState
                                       ', ',
                                     ),
                               )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
+                            : LabeledField(
+                                label:
                                     requiredFields.contains(field.name) ||
-                                            (field.name == 'override' &&
-                                                overrideRequired)
-                                        ? '${field.label} *'
-                                        : field.label,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  TextFormField(
-                                    key: Key(field.keyName),
-                                    controller: controllers[field.name],
-                                    minLines: _isNoteField(field.name) ? 2 : 1,
-                                    maxLines: _isNoteField(field.name) ? 4 : 1,
-                                    keyboardType: _isNoteField(field.name)
-                                        ? TextInputType.multiline
-                                        : TextInputType.text,
-                                    textInputAction: _isNoteField(field.name)
-                                        ? TextInputAction.newline
-                                        : TextInputAction.next,
-                                    validator: (value) =>
-                                        (requiredFields.contains(field.name) ||
-                                                (field.name == 'override' &&
-                                                    overrideRequired)) &&
-                                            (value?.trim().isEmpty ?? true)
-                                        ? '${field.label} is required.'
-                                        : null,
-                                    decoration: InputDecoration(
-                                      hintText: field.label,
-                                    ),
-                                  ),
-                                ],
+                                        (field.name == 'override' &&
+                                            overrideRequired)
+                                    ? '${field.label} *'
+                                    : field.label,
+                                child: TextFormField(
+                                  key: Key(field.keyName),
+                                  controller: controllers[field.name],
+                                  minLines: _isNoteField(field.name) ? 2 : 1,
+                                  maxLines: _isNoteField(field.name) ? 4 : 1,
+                                  keyboardType: _isNoteField(field.name)
+                                      ? TextInputType.multiline
+                                      : TextInputType.text,
+                                  textInputAction: _isNoteField(field.name)
+                                      ? TextInputAction.newline
+                                      : TextInputAction.next,
+                                  validator: (value) =>
+                                      (requiredFields.contains(field.name) ||
+                                              (field.name == 'override' &&
+                                                  overrideRequired)) &&
+                                          (value?.trim().isEmpty ?? true)
+                                      ? '${field.label} is required.'
+                                      : null,
+                                ),
                               ),
                       ),
                     if (saveError != null)
@@ -1332,33 +1250,40 @@ class _AssessmentFindingReviewScreenState
               .firstOrNull
         : _captureById(assessment, observation.captureId);
     if (capture == null) return const Text('No supporting photo is available.');
+    void openPhoto() => observation == null
+        ? _showCaptureEvidence(capture)
+        : _showObservationEvidence(capture, observation);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Supporting photo • tap to zoom'),
+        const Text('Tap the photo to enlarge it.'),
         const SizedBox(height: 6),
-        InkWell(
-          key: Key('dialog-evidence-${finding.id}'),
-          onTap: () => observation == null
-              ? _showCaptureEvidence(capture)
-              : _showObservationEvidence(capture, observation),
-          child: SizedBox(
-            height: 150,
-            width: double.infinity,
-            child: observation == null
-                ? Image.file(
-                    File(capture.localPath),
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) =>
-                        const Icon(Icons.image_not_supported_outlined),
-                  )
-                : ObservationImageOverlay(
-                    capture: capture,
-                    observation: observation,
-                    imageKey: Key('dialog-evidence-image-${finding.id}'),
-                    boundsKey: Key('dialog-evidence-bounds-${finding.id}'),
-                    outlineColor: Theme.of(context).colorScheme.tertiary,
-                  ),
+        Semantics(
+          button: true,
+          label: 'Enlarge photo',
+          onTap: openPhoto,
+          excludeSemantics: true,
+          child: InkWell(
+            key: Key('dialog-evidence-${finding.id}'),
+            onTap: openPhoto,
+            child: SizedBox(
+              height: 150,
+              width: double.infinity,
+              child: observation == null
+                  ? Image.file(
+                      File(capture.localPath),
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) =>
+                          const Icon(Icons.image_not_supported_outlined),
+                    )
+                  : ObservationImageOverlay(
+                      capture: capture,
+                      observation: observation,
+                      imageKey: Key('dialog-evidence-image-${finding.id}'),
+                      boundsKey: Key('dialog-evidence-bounds-${finding.id}'),
+                      outlineColor: AppColors.surface,
+                    ),
+            ),
           ),
         ),
       ],
@@ -1393,6 +1318,12 @@ class _AssessmentFindingReviewScreenState
 String _componentLabel(VehicleComponentId? id) => id == null
     ? 'Component not selected'
     : VehicleComponentCatalog.byId(id).label;
+
+String _findingLabel(DamageFinding finding) {
+  final damageType = finding.damageType;
+  return '${_componentLabel(finding.vehicleComponentId)}, '
+      '${damageType == null ? 'damage type not recorded' : damageName(damageType).toLowerCase()}';
+}
 
 class _Field {
   const _Field(this.name, this.label, this.keyName, [this.initial = '']);

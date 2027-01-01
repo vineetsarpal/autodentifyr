@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:autodentifyr/presentation/controllers/camera_inference_controller.dart';
 import 'package:autodentifyr/presentation/widgets/camera_inference_body.dart';
-import 'package:autodentifyr/core/theme/app_palette.dart';
+import 'package:autodentifyr/core/theme/app_colors.dart';
 
 /// A screen that demonstrates real-time YOLO inference using the device camera.
 ///
@@ -78,7 +78,9 @@ class _CameraInferenceScreenState extends State<CameraInferenceScreen>
         MediaQuery.of(context).orientation == Orientation.landscape;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Live Detection'), centerTitle: true),
+      // The camera and its messages are drawn for a dark background.
+      backgroundColor: AppColors.photoBackground,
+      appBar: AppBar(title: const Text('Live Detection')),
       body: CameraInferenceBody(
         controller: _controller,
         rebuildKey: _rebuildKey,
@@ -127,7 +129,7 @@ class _CameraInferenceScreenState extends State<CameraInferenceScreen>
 
   Widget _buildCapturedImageOverlay() {
     return Container(
-      color: AppPalette.overlayBackgroundColor,
+      color: AppColors.photoScrim,
       child: SafeArea(
         minimum: const EdgeInsets.all(16),
         child: Center(
@@ -135,18 +137,16 @@ class _CameraInferenceScreenState extends State<CameraInferenceScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'Captured Frame',
-                  style: TextStyle(
-                    color: AppPalette.whiteColor,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                Text(
+                  'Captured view',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(color: AppColors.surface),
                 ),
                 const SizedBox(height: 12),
                 Container(
                   decoration: BoxDecoration(
-                    border: Border.all(color: AppPalette.whiteColor, width: 2),
+                    border: Border.all(color: AppColors.surface, width: 2),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: ClipRRect(
@@ -162,27 +162,21 @@ class _CameraInferenceScreenState extends State<CameraInferenceScreen>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    ElevatedButton.icon(
+                    FilledButton.icon(
                       onPressed: _controller.clearCapturedImage,
                       icon: const Icon(Icons.close, size: 24),
                       label: const Text('Close'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppPalette.redColor,
-                        foregroundColor: AppPalette.whiteColor,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 12,
-                        ),
-                        textStyle: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppThemeColors.of(context).tint,
+                        foregroundColor: Theme.of(
+                          context,
+                        ).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(width: 16),
                     Builder(
                       builder: (context) {
-                        return ElevatedButton.icon(
+                        return FilledButton.icon(
                           onPressed: () {
                             final box =
                                 context.findRenderObject() as RenderBox?;
@@ -194,18 +188,6 @@ class _CameraInferenceScreenState extends State<CameraInferenceScreen>
                           },
                           icon: const Icon(Icons.share),
                           label: const Text('Share'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppPalette.blueColor,
-                            foregroundColor: AppPalette.whiteColor,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 12,
-                            ),
-                            textStyle: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
                         );
                       },
                     ),

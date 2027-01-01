@@ -143,8 +143,17 @@ class _VehicleComponentSelectorBody extends StatelessWidget {
               },
               child: Row(
                 children: [
-                  Expanded(child: Text(selectedLabel)),
-                  Text(value == null ? 'Choose' : 'Change'),
+                  Expanded(
+                    // Side by side while both fit, and stacked with large text.
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 8,
+                      children: [
+                        Text(selectedLabel),
+                        Text(value == null ? 'Choose' : 'Change'),
+                      ],
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   const Icon(Icons.chevron_right),
                 ],

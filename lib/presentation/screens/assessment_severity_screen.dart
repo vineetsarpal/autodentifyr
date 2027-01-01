@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:autodentifyr/models/damage_names.dart';
+import 'package:autodentifyr/presentation/widgets/page_layout.dart';
 import 'package:autodentifyr/models/assessment.dart';
 import 'package:autodentifyr/models/vehicle_component.dart';
 import 'package:autodentifyr/presentation/controllers/assessment_severity_controller.dart';
@@ -36,30 +38,26 @@ class _AssessmentSeverityScreenState extends State<AssessmentSeverityScreen> {
     appBar: AppBar(title: const Text('Review severity')),
     bottomNavigationBar: widget.onContinue == null
         ? null
-        : SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: ListenableBuilder(
-                listenable: widget.controller,
-                builder: (context, _) {
-                  final state = widget.controller.state;
-                  return FilledButton(
-                    key: const Key('continue-assessment'),
-                    onPressed: state.phase == AssessmentSeverityPhase.ready
-                        ? widget.onContinue
-                        : null,
-                    child: state.phase == AssessmentSeverityPhase.saving
-                        ? const Text('Saving to device...')
-                        : const Text('Continue to estimate'),
-                  );
-                },
-              ),
-            ),
+        : ListenableBuilder(
+            listenable: widget.controller,
+            builder: (context, _) {
+              final state = widget.controller.state;
+              return PageAction(
+                buttonKey: const Key('continue-assessment'),
+                onPressed: state.phase == AssessmentSeverityPhase.ready
+                    ? widget.onContinue
+                    : null,
+                label: state.phase == AssessmentSeverityPhase.saving
+                    ? 'Saving to device...'
+                    : 'Continue to estimate',
+              );
+            },
           ),
     body: SafeArea(
       child: ListenableBuilder(
         listenable: widget.controller,
-        builder: (context, _) => _buildState(widget.controller.state),
+        builder: (context, _) =>
+            PageContent(child: _buildState(widget.controller.state)),
       ),
     ),
   );
@@ -80,7 +78,7 @@ class _AssessmentSeverityScreenState extends State<AssessmentSeverityScreen> {
         .where((finding) => finding.reviewState == FindingReviewState.confirmed)
         .toList();
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       children: [
         if (state.message != null)
           Material(
@@ -133,7 +131,7 @@ class _AssessmentSeverityScreenState extends State<AssessmentSeverityScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${_componentLabel(finding.vehicleComponentId)} • ${finding.damageType}',
+              '${_componentLabel(finding.vehicleComponentId)}, ${damageName(finding.damageType ?? '').toLowerCase()}',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             if (finding.hasConflictingViews) const Text('Conflicting captures'),
@@ -151,7 +149,7 @@ class _AssessmentSeverityScreenState extends State<AssessmentSeverityScreen> {
                 '${_shortAnchor(current.reviewedLevel)}',
               ),
               Text(
-                'Evidence Captures: ${current.evidenceCaptureIds.join(', ')}',
+                'Evidence: ${_captureNames(assessment, current.evidenceCaptureIds)}',
               ),
               if (current.originalSuggestion != null)
                 Text(
@@ -163,9 +161,11 @@ class _AssessmentSeverityScreenState extends State<AssessmentSeverityScreen> {
               if (current.suggestionEvidenceCaptureIds.isNotEmpty)
                 Text(
                   'Suggestion evidence: '
-                  '${current.suggestionEvidenceCaptureIds.join(', ')}',
+                  '${_captureNames(assessment, current.suggestionEvidenceCaptureIds)}',
                 ),
-              Text('Reviewed by ${current.reviewerProfileId}'),
+              Text(
+                'Reviewed by ${_reviewerName(assessment, current.reviewerProfileId)}',
+              ),
               Text(
                 'Reviewed at ${formatAssessmentDateTime(context, current.reviewedAt)}',
               ),
@@ -180,7 +180,7 @@ class _AssessmentSeverityScreenState extends State<AssessmentSeverityScreen> {
               for (final review in current.reviewHistory)
                 Text(
                   'Earlier review: ${_levelName(review.reviewedLevel)} by '
-                  '${review.reviewerProfileId} at '
+                  '${_reviewerName(assessment, review.reviewerProfileId)} at '
                   '${formatAssessmentDateTime(context, review.reviewedAt)} — '
                   '${review.reason}',
                 ),
@@ -213,6 +213,23 @@ class _AssessmentSeverityScreenState extends State<AssessmentSeverityScreen> {
       ),
     );
   }
+
+  /// Captures by the number that the evidence list gives them.
+  static String _captureNames(IntakeAssessment assessment, List<String> ids) =>
+      [
+        for (final id in ids)
+          switch (assessment.captures.indexWhere(
+            (capture) => capture.id == id,
+          )) {
+            -1 => 'a removed Capture',
+            final index => 'Capture ${index + 1}',
+          },
+      ].join(', ');
+
+  static String _reviewerName(IntakeAssessment assessment, String profileId) =>
+      profileId == assessment.appraiserProfile.id
+      ? assessment.appraiserProfile.displayName
+      : profileId;
 
   static String _levelName(SeverityLevel level) => switch (level) {
     SeverityLevel.minor => 'Minor',
@@ -296,7 +313,7 @@ class _SeverityReviewDialogState extends State<_SeverityReviewDialog> {
     canPop: !_saving,
     child: AlertDialog(
       scrollable: true,
-      title: const Text('Review Severity Assessment'),
+      title: const Text('Review severity'),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -426,29 +443,24 @@ class _SeverityReviewDialogState extends State<_SeverityReviewDialog> {
     ValueChanged<String>? onChanged,
   }) => Padding(
     padding: const EdgeInsets.only(top: 8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(required || (requiredWhen?.call() ?? false) ? '$label *' : label),
-        const SizedBox(height: 6),
-        TextFormField(
-          key: Key(key),
-          controller: controller,
-          onChanged: onChanged,
-          minLines: 2,
-          maxLines: 4,
-          keyboardType: TextInputType.multiline,
-          textInputAction: TextInputAction.newline,
-          validator: (value) {
-            if ((required || (requiredWhen?.call() ?? false)) &&
-                (value?.trim().isEmpty ?? true)) {
-              return '$label is required.';
-            }
-            return validator?.call(value);
-          },
-          decoration: InputDecoration(hintText: label),
-        ),
-      ],
+    child: LabeledField(
+      label: required || (requiredWhen?.call() ?? false) ? '$label *' : label,
+      child: TextFormField(
+        key: Key(key),
+        controller: controller,
+        onChanged: onChanged,
+        minLines: 2,
+        maxLines: 4,
+        keyboardType: TextInputType.multiline,
+        textInputAction: TextInputAction.newline,
+        validator: (value) {
+          if ((required || (requiredWhen?.call() ?? false)) &&
+              (value?.trim().isEmpty ?? true)) {
+            return '$label is required.';
+          }
+          return validator?.call(value);
+        },
+      ),
     ),
   );
 
