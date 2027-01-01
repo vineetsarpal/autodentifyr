@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import 'package:autodentifyr/models/damage_prices.dart';
+
 /// One likely damage found in an uploaded photo.
 class PhotoDamage {
   const PhotoDamage({
@@ -21,27 +23,10 @@ class PhotoDamage {
           ? 'Unknown'
           : name[0].toUpperCase() + name.substring(1),
       confidence: (detection['confidence'] as num?)?.toDouble().clamp(0, 1),
-      estimate: _prices[rawName],
+      estimate: damagePriceOf(rawName),
       box: _boxOf(detection),
     );
   }
-
-  static const _prices = <String, double>{
-    'front-windscreen-damage': 650,
-    'headlight-damage': 350,
-    'rear-windscreen-damage': 550,
-    'runningboard-damage': 400,
-    'sidemirror-damage': 250,
-    'taillight-damage': 300,
-    'bonnet-dent': 450,
-    'boot-dent': 450,
-    'doorouter-dent': 500,
-    'fender-dent': 350,
-    'front-bumper-dent': 400,
-    'quaterpanel-dent': 550,
-    'rear-bumper-dent': 400,
-    'roof-dent': 750,
-  };
 
   final String name;
   final double? confidence;

@@ -34,6 +34,7 @@ class CameraInferenceOverlay extends StatelessWidget {
                 detectionCount: controller.detectionCount,
                 currentFps: controller.currentFps,
                 totalPriceEstimate: controller.totalPriceEstimate,
+                unpricedCount: controller.unpricedCount,
               ),
             ),
             const SizedBox(height: 8),

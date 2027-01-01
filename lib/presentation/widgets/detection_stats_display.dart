@@ -9,11 +9,15 @@ class DetectionStatsDisplay extends StatelessWidget {
     required this.detectionCount,
     required this.currentFps,
     required this.totalPriceEstimate,
+    this.unpricedCount = 0,
   });
 
   final int detectionCount;
   final double currentFps;
   final double totalPriceEstimate;
+
+  /// Detections that [totalPriceEstimate] leaves out.
+  final int unpricedCount;
 
   @override
   Widget build(BuildContext context) {
@@ -73,13 +77,23 @@ class DetectionStatsDisplay extends StatelessWidget {
                 ],
               ),
               Text(
-                '\$${totalPriceEstimate.toStringAsFixed(0)}',
+                detectionCount > 0 && unpricedCount == detectionCount
+                    ? 'Not priced'
+                    : '\$${totalPriceEstimate.toStringAsFixed(0)}',
                 style: const TextStyle(
                   color: AppPalette.yellowColor,
                   fontWeight: FontWeight.bold,
                   fontSize: 20,
                 ),
               ),
+              if (unpricedCount > 0 && unpricedCount < detectionCount)
+                Text(
+                  '$unpricedCount not priced',
+                  style: const TextStyle(
+                    color: AppPalette.whiteColor,
+                    fontSize: 12,
+                  ),
+                ),
             ],
           ),
         ],

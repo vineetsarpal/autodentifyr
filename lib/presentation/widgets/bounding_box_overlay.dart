@@ -45,7 +45,9 @@ class BoundingBoxOverlay extends StatelessWidget {
                   ],
                 ),
                 child: Text(
-                  '\$${price.toStringAsFixed(0)}',
+                  price == null
+                      ? 'Not priced'
+                      : '\$${price.toStringAsFixed(0)}',
                   style: const TextStyle(
                     color: AppPalette.blackColor,
                     fontSize: 12,
