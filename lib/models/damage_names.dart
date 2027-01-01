@@ -19,3 +19,7 @@ String damageQuestion(String? damageType) {
     _ => 'Is this damage?',
   };
 }
+
+/// The damage types an Appraiser can pick without typing, besides the detected
+/// one. Anything else is typed in the full form.
+const commonDamageTypes = ['dent', 'scratch'];

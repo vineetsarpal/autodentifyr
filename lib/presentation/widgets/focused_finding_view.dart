@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:autodentifyr/core/theme/app_colors.dart';
 import 'package:autodentifyr/models/assessment.dart';
+import 'package:autodentifyr/models/component_question.dart';
 import 'package:autodentifyr/models/damage_names.dart';
 import 'package:autodentifyr/models/vehicle_component.dart';
 import 'package:autodentifyr/presentation/widgets/observation_evidence.dart';
@@ -22,12 +23,15 @@ class FocusedFindingView extends StatefulWidget {
     required this.number,
     required this.total,
     required this.component,
+    required this.damageType,
     required this.evidence,
     required this.menu,
     required this.onOpenEvidence,
     required this.onOpenCapture,
+    required this.onChooseComponent,
     required this.onOpenMap,
-    required this.onReview,
+    required this.onChooseDamageType,
+    this.likelyComponents = const [],
     this.supportingCapture,
   });
 
@@ -35,8 +39,14 @@ class FocusedFindingView extends StatefulWidget {
   final int number;
   final int total;
 
-  /// The recorded component, or the detector's exact suggestion.
+  /// The component to show: chosen, recorded or suggested.
   final VehicleComponentId? component;
+
+  /// Offered as buttons when the detector cannot tell which one it is.
+  final List<VehicleComponentId> likelyComponents;
+
+  /// The damage type to show: chosen, recorded or suggested.
+  final String? damageType;
   final List<FindingEvidence> evidence;
 
   /// Shown when there is no detection to outline.
@@ -45,8 +55,9 @@ class FocusedFindingView extends StatefulWidget {
   final void Function(Capture capture, DamageObservation observation)
   onOpenEvidence;
   final ValueChanged<Capture> onOpenCapture;
+  final ValueChanged<VehicleComponentId> onChooseComponent;
   final VoidCallback onOpenMap;
-  final VoidCallback onReview;
+  final VoidCallback onChooseDamageType;
 
   @override
   State<FocusedFindingView> createState() => _FocusedFindingViewState();
@@ -80,7 +91,7 @@ class _FocusedFindingViewState extends State<FocusedFindingView> {
                     Semantics(
                       header: true,
                       child: Text(
-                        damageQuestion(widget.finding.damageType),
+                        damageQuestion(widget.damageType),
                         style: textTheme.headlineMedium,
                       ),
                     ),
@@ -199,7 +210,7 @@ class _FocusedFindingViewState extends State<FocusedFindingView> {
   Widget _details(BuildContext context, BoxConstraints constraints) {
     final colors = AppThemeColors.of(context);
     final component = widget.component;
-    final damageType = widget.finding.damageType?.trim() ?? '';
+    final damageType = widget.damageType?.trim() ?? '';
     final map = Material(
       color: colors.tint,
       borderRadius: BorderRadius.circular(12),
@@ -230,14 +241,17 @@ class _FocusedFindingViewState extends State<FocusedFindingView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _EditableField(
-          key: const Key('focused-component'),
-          label: 'Component',
-          value: component == null
-              ? 'Choose component'
-              : VehicleComponentCatalog.byId(component).label,
-          onTap: widget.onReview,
-        ),
+        if (widget.likelyComponents.isEmpty)
+          _EditableField(
+            key: const Key('focused-component'),
+            label: 'Component',
+            value: component == null
+                ? 'Choose component'
+                : VehicleComponentCatalog.byId(component).label,
+            onTap: widget.onOpenMap,
+          )
+        else
+          _likelyComponents(context),
         const Divider(height: 1),
         _EditableField(
           key: const Key('focused-damage-type'),
@@ -245,7 +259,7 @@ class _FocusedFindingViewState extends State<FocusedFindingView> {
           value: damageType.isEmpty
               ? 'Add damage type'
               : damageName(damageType),
-          onTap: widget.onReview,
+          onTap: widget.onChooseDamageType,
         ),
       ],
     );
@@ -254,18 +268,142 @@ class _FocusedFindingViewState extends State<FocusedFindingView> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(child: map),
-          const SizedBox(height: 8),
-          fields,
+          // Likely parts come first, so answering does not need scrolling.
+          if (widget.likelyComponents.isEmpty) ...[
+            Center(child: map),
+            const SizedBox(height: 8),
+            fields,
+          ] else ...[
+            fields,
+            const SizedBox(height: 8),
+            Center(child: map),
+          ],
         ],
       );
     }
     return Row(
       children: [
         map,
-        const SizedBox(width: 24),
+        SizedBox(width: widget.likelyComponents.isEmpty ? 24 : 16),
         Expanded(child: fields),
       ],
+    );
+  }
+
+  Widget _likelyComponents(BuildContext context) {
+    final likely = widget.likelyComponents;
+    final component = widget.component;
+    final (:question, :answers) = componentQuestion(likely);
+    final rows = _rowsBySide(likely);
+    return Padding(
+      key: const Key('likely-components'),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(question, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 6),
+          for (final row in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 8,
+                  children: [
+                    for (final id in row)
+                      Expanded(
+                        child: _AnswerButton(
+                          key: Key('likely-component-${id.wireValue}'),
+                          label: answers[likely.indexOf(id)],
+                          semanticsLabel: VehicleComponentCatalog.byId(
+                            id,
+                          ).label,
+                          selected: id == component,
+                          onTap: () => widget.onChooseComponent(id),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          // Picked on the map, so it has no button of its own yet.
+          if (component != null && !likely.contains(component)) ...[
+            _AnswerButton(
+              label: VehicleComponentCatalog.byId(component).label,
+              selected: true,
+              onTap: widget.onOpenMap,
+            ),
+            const SizedBox(height: 8),
+          ],
+          _AnswerButton(
+            key: const Key('another-part'),
+            label: 'Another part',
+            onTap: widget.onOpenMap,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Left parts on the left and right parts on the right, as on the car.
+  /// Parts that do not pair up get a row each.
+  static List<List<VehicleComponentId>> _rowsBySide(
+    List<VehicleComponentId> parts,
+  ) {
+    List<VehicleComponentId> on(String side) => [
+      for (final id in parts)
+        if (VehicleComponentCatalog.byId(id).label.startsWith('$side ')) id,
+    ];
+    final left = on('Left');
+    final right = on('Right');
+    if (left.length != right.length ||
+        left.length + right.length != parts.length) {
+      return [
+        for (final id in parts) [id],
+      ];
+    }
+    return [
+      for (final (index, id) in left.indexed) [id, right[index]],
+    ];
+  }
+}
+
+/// A choice that is easy to hit with one hand, and fills the width it is given.
+class _AnswerButton extends StatelessWidget {
+  const _AnswerButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.semanticsLabel,
+    this.selected = false,
+  });
+
+  final String label;
+  final String? semanticsLabel;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return MergeSemantics(
+      child: Semantics(
+        selected: selected,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            backgroundColor: selected ? scheme.primary : null,
+            foregroundColor: selected ? scheme.onPrimary : scheme.onSurface,
+          ),
+          onPressed: onTap,
+          child: Text(
+            label,
+            semanticsLabel: semanticsLabel,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -323,15 +461,15 @@ class FindingDecisionBar extends StatelessWidget {
   const FindingDecisionBar({
     super.key,
     required this.findingId,
-    required this.canConfirm,
+    required this.confirmLabel,
     required this.onNotDamage,
     required this.onConfirm,
   });
 
   final String findingId;
 
-  /// Whether the suggestion is complete enough to accept in one tap.
-  final bool canConfirm;
+  /// What [onConfirm] does: confirm, or ask for what is still missing.
+  final String confirmLabel;
 
   /// Both are null while a decision is being saved.
   final VoidCallback? onNotDamage;
@@ -358,10 +496,7 @@ class FindingDecisionBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8),
       ),
       onPressed: onConfirm,
-      child: Text(
-        canConfirm ? 'Confirm and next' : 'Review details',
-        textAlign: TextAlign.center,
-      ),
+      child: Text(confirmLabel, textAlign: TextAlign.center),
     );
     final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return SafeArea(

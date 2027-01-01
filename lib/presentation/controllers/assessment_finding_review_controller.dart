@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:autodentifyr/models/assessment.dart';
 import 'package:autodentifyr/models/vehicle_component.dart';
 import 'package:autodentifyr/services/assessment_repository.dart';
+import 'package:autodentifyr/services/vehicle_component_detector_adapter.dart';
 
 enum FindingReviewPhase { idle, loading, ready, saving, loadFailed, saveFailed }
 
@@ -166,6 +167,90 @@ class AssessmentFindingReviewController extends ChangeNotifier {
   FindingReviewControllerState _state = const FindingReviewControllerState();
 
   FindingReviewControllerState get state => _state;
+
+  /// What the Appraiser picked for findings they have not confirmed yet.
+  /// Nothing here is saved until the finding is confirmed.
+  final Map<String, VehicleComponentId> _chosenComponents = {};
+  final Map<String, String> _chosenDamageTypes = {};
+
+  /// The parts [finding] could be on when the detector cannot tell which.
+  ///
+  /// Empty when a part is recorded, or the detector names exactly one or none.
+  List<VehicleComponentId> likelyComponents(DamageFinding finding) {
+    if (finding.vehicleComponentId != null) return const [];
+    return switch (_detectorResult(finding)) {
+      CandidateVehicleComponentDetectorResult(:final componentIds) =>
+        componentIds,
+      _ => const [],
+    };
+  }
+
+  /// The chosen part, else the recorded one, else the detector's exact match.
+  VehicleComponentId? componentOf(DamageFinding finding) =>
+      _chosenComponents[finding.id] ?? _suggestedComponent(finding);
+
+  /// The chosen damage type, else the recorded one.
+  String? damageTypeOf(DamageFinding finding) =>
+      _chosenDamageTypes[finding.id] ?? finding.damageType;
+
+  void chooseComponent(String findingId, VehicleComponentId component) {
+    if (_state.phase == FindingReviewPhase.saving) return;
+    _chosenComponents[findingId] = component;
+    notifyListeners();
+  }
+
+  void chooseDamageType(String findingId, String damageType) {
+    if (_state.phase == FindingReviewPhase.saving) return;
+    _chosenDamageTypes[findingId] = damageType;
+    notifyListeners();
+  }
+
+  /// Whether what is shown can be confirmed without the full form.
+  bool canConfirm(DamageFinding finding) =>
+      componentOf(finding) != null &&
+      (damageTypeOf(finding)?.trim().isNotEmpty ?? false) &&
+      finding.additionalViewRequests.isEmpty;
+
+  /// Whether the Appraiser has to explain the confirmation. Choosing only the
+  /// part does not need it, because the detector often cannot tell the side.
+  bool needsReason(DamageFinding finding) =>
+      damageTypeOf(finding) != finding.damageType;
+
+  /// Confirms [finding] as shown. Requires [canConfirm], and a [reason] when
+  /// [needsReason]; otherwise the reason is recorded automatically.
+  ConfirmFindingAction confirmationOf(DamageFinding finding, {String? reason}) {
+    if (reason == null && needsReason(finding)) {
+      throw const AssessmentInvariantViolation(
+        'Changing the damage type requires a reason.',
+      );
+    }
+    final component = componentOf(finding)!;
+    return ConfirmFindingAction(
+      findingId: finding.id,
+      vehicleComponentId: component,
+      damageType: damageTypeOf(finding)!,
+      reason:
+          reason ??
+          (component == _suggestedComponent(finding)
+              ? 'Appraiser confirmed the displayed component and damage type.'
+              : 'Appraiser chose the component and confirmed the damage type.'),
+    );
+  }
+
+  VehicleComponentId? _suggestedComponent(DamageFinding finding) =>
+      finding.vehicleComponentId ??
+      switch (_detectorResult(finding)) {
+        ExactVehicleComponentDetectorResult(:final componentId) => componentId,
+        _ => null,
+      };
+
+  VehicleComponentDetectorResult _detectorResult(DamageFinding finding) =>
+      VehicleComponentDetectorAdapter.resolveAll([
+        for (final observation
+            in _state.assessment?.observations ?? const <DamageObservation>[])
+          if (finding.observationIds.contains(observation.id))
+            observation.rawClass,
+      ]);
 
   Future<void> load() async {
     _emit(

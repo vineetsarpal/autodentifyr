@@ -443,6 +443,108 @@ void main() {
         );
       },
     );
+
+    group('choices before confirming', () {
+      Future<(AssessmentFindingReviewController, InMemoryAssessmentRepository)>
+      load(String detectorClass) async {
+        final repository = InMemoryAssessmentRepository();
+        await repository.save(
+          _assessmentWithObservations(firstClass: detectorClass),
+        );
+        final controller = _controller(repository, ['correction-1']);
+        await controller.load();
+        return (controller, repository);
+      }
+
+      test('a picked part is saved only on confirm, with a reason', () async {
+        final (controller, repository) = await load('fender-dent');
+        final finding = controller.state.assessment!.findings.first;
+        expect(controller.likelyComponents(finding), [
+          VehicleComponentId.leftFrontFender,
+          VehicleComponentId.rightFrontFender,
+        ]);
+        expect(controller.componentOf(finding), isNull);
+        expect(controller.canConfirm(finding), isFalse);
+
+        controller.chooseComponent(
+          finding.id,
+          VehicleComponentId.rightFrontFender,
+        );
+        expect(
+          controller.componentOf(finding),
+          VehicleComponentId.rightFrontFender,
+        );
+        expect(controller.canConfirm(finding), isTrue);
+        expect(controller.needsReason(finding), isFalse);
+        var saved = (await repository.findById('assessment-1'))!;
+        expect(saved.findings.first.reviewState, FindingReviewState.proposed);
+        expect(saved.corrections, isEmpty);
+
+        await controller.submit(controller.confirmationOf(finding));
+        saved = (await repository.findById('assessment-1'))!;
+        expect(saved.findings.first.reviewState, FindingReviewState.confirmed);
+        expect(
+          saved.findings.first.vehicleComponentId,
+          VehicleComponentId.rightFrontFender,
+        );
+        expect(saved.findings.first.damageType, 'fender-dent');
+        expect(
+          saved.corrections.single.reason,
+          'Appraiser chose the component and confirmed the damage type.',
+        );
+      });
+
+      test('an exact suggestion needs no choice and offers none', () async {
+        final (controller, _) = await load('roof-dent');
+        final finding = controller.state.assessment!.findings.first;
+        expect(controller.likelyComponents(finding), isEmpty);
+        expect(controller.componentOf(finding), VehicleComponentId.roof);
+        // Picking what was already shown is not a change.
+        controller.chooseComponent(finding.id, VehicleComponentId.roof);
+        expect(
+          controller.confirmationOf(finding).reason,
+          'Appraiser confirmed the displayed component and damage type.',
+        );
+      });
+
+      test('a changed damage type needs a reason', () async {
+        final (controller, repository) = await load('roof-dent');
+        final finding = controller.state.assessment!.findings.first;
+        controller.chooseDamageType(finding.id, 'scratch');
+        expect(controller.damageTypeOf(finding), 'scratch');
+        expect(controller.needsReason(finding), isTrue);
+        expect(
+          () => controller.confirmationOf(finding),
+          throwsA(isA<AssessmentInvariantViolation>()),
+        );
+
+        await controller.submit(
+          controller.confirmationOf(finding, reason: 'Paint only.'),
+        );
+        final saved = (await repository.findById('assessment-1'))!;
+        expect(saved.findings.first.damageType, 'scratch');
+        expect(saved.corrections.single.reason, 'Paint only.');
+        expect(saved.corrections.single.original.damageType, 'roof-dent');
+
+        controller.chooseDamageType(finding.id, 'roof-dent');
+        expect(controller.needsReason(finding), isFalse);
+      });
+
+      test('a requested extra view still blocks quick confirm', () async {
+        final (controller, _) = await load('roof-dent');
+        await controller.submit(
+          const RecordFindingUncertaintyAction(
+            findingId: 'proposed-observation-1',
+            hasConflictingViews: false,
+            additionalViewRequests: ['Show the roof from the left.'],
+            reason: 'Too dark.',
+          ),
+        );
+        final finding = controller.state.assessment!.findings.first;
+        controller.chooseComponent(finding.id, VehicleComponentId.hood);
+        expect(controller.canConfirm(finding), isFalse);
+      });
+    });
   });
 }
 
@@ -456,7 +558,7 @@ AssessmentFindingReviewController _controller(
   now: () => DateTime.utc(2026, 9, 7, 1, 2),
 );
 
-IntakeAssessment _assessmentWithObservations() {
+IntakeAssessment _assessmentWithObservations({String firstClass = 'dent'}) {
   var assessment = IntakeAssessment.create(
     id: 'assessment-1',
     vehicle: const Vehicle(id: 'vehicle-1'),
@@ -477,8 +579,8 @@ IntakeAssessment _assessmentWithObservations() {
       ),
     );
   }
-  for (final entry in const [
-    ('observation-1', 'capture-1', 'dent'),
+  for (final entry in [
+    ('observation-1', 'capture-1', firstClass),
     ('observation-2', 'capture-2', 'scratch'),
   ]) {
     assessment = assessment.recordObservation(

@@ -91,12 +91,14 @@ Colors live in the theme's color scheme, with a small theme extension for damage
 
 - From top to bottom: the question ("Is this a dent?"), finding count and confidence, the evidence photo with the detection outlined, the vehicle diagram beside the component and damage type, then the two decision buttons.
 - The diagram is the same top-down map used in the list and on the existing vehicle map screen. There are no front, side or rear views: the photo shows the damage itself, and the diagram only has to show where it is.
-- The component is filled and carries the finding's number, so thin parts such as bumpers and headlights are easy to spot. It reuses the top view of `VehicleMapGeometry`, which already places left and right correctly. Tapping it opens the existing vehicle map.
-- With large text or on a narrow phone, the component and damage type move below the diagram.
-- With no component yet, the diagram is blank and the field reads "Choose component".
+- The component is filled and carries the finding's number, so thin parts such as bumpers and headlights are easy to spot. It reuses the top view of `VehicleMapGeometry`, which already places left and right correctly. Tapping it opens the existing vehicle map, where tapping a part picks it and returns.
+- With large text or on a narrow phone, the component and damage type move below the diagram. Likely parts go above it instead, so they can be answered without scrolling.
+- With no component yet, the diagram is blank and the field reads "Choose component". When the detector names a few possible parts, they are buttons: "Which fender?", "Left front", "Right front", "Another part". Left parts are on the left and right parts on the right, as on the car. The enlarged map also shows the selected part in red.
+- The damage type is picked from a short list: the detected type, Dent or Scratch. "Something else" opens the full form, which is also in the finding's menu as "Review details".
+- Picks are saved only by "Confirm and next". Picking just the part records a reason automatically. Changing the damage type still asks for one.
 - With no damage type yet, the heading reads "What damage is this?"
-- "Confirm and next" still appears only when quick confirm is allowed. Otherwise the button stays "Review details".
-- Need more evidence, Cannot determine, Split finding, Add finding, Merge findings and View vehicle map all stay in menus. Reviewed findings stay below the decision, and "Continue to severity" keeps its current rules.
+- "Confirm and next" appears only when a component and damage type are shown and no extra view was requested. Otherwise the button names what is missing ("Choose component", "Choose damage type"), or reads "Review details" when an extra view was requested.
+- Review details, Need more evidence, Cannot determine, Split finding, Add finding, Merge findings and View vehicle map all stay in menus. Reviewed findings stay below the decision, and "Continue to severity" keeps its current rules.
 - The decision buttons stay pinned at the bottom. Everything above them scrolls.
 
 ### All other screens

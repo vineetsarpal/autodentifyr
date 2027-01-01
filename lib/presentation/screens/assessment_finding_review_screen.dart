@@ -121,20 +121,12 @@ class _AssessmentFindingReviewScreenState
     if (assessment != null) {
       final finding = _pendingFindings(assessment).firstOrNull;
       if (finding != null) {
-        final component = _quickConfirmComponent(assessment, finding);
-        final canConfirm =
-            component != null &&
-            (finding.damageType?.trim().isNotEmpty ?? false) &&
-            finding.additionalViewRequests.isEmpty;
+        final (label, action) = _nextStep(finding);
         return FindingDecisionBar(
           findingId: finding.id,
-          canConfirm: canConfirm,
+          confirmLabel: label,
           onNotDamage: isSaving ? null : () => _notDamage(finding),
-          onConfirm: isSaving
-              ? null
-              : () => canConfirm
-                    ? _quickConfirm(finding, component)
-                    : _confirm(finding),
+          onConfirm: isSaving ? null : action,
         );
       }
     }
@@ -155,6 +147,20 @@ class _AssessmentFindingReviewScreenState
           ? 'Continue to severity'
           : 'Review ${remaining ?? 0} remaining',
     );
+  }
+
+  /// The main button's label and action: whatever [finding] needs next.
+  (String, VoidCallback) _nextStep(DamageFinding finding) {
+    final controller = widget.controller;
+    if (finding.additionalViewRequests.isNotEmpty) {
+      return ('Review details', () => _confirm(finding));
+    }
+    if (controller.canConfirm(finding)) {
+      return ('Confirm and next', () => _confirmShown(finding));
+    }
+    return controller.componentOf(finding) == null
+        ? ('Choose component', () => _chooseComponentFor(finding))
+        : ('Choose damage type', () => _chooseDamageType(finding));
   }
 
   Widget _buildState(FindingReviewControllerState state) {
@@ -333,13 +339,15 @@ class _AssessmentFindingReviewScreenState
     DamageFinding finding,
     int total,
   ) {
-    final component = _quickConfirmComponent(assessment, finding);
+    final controller = widget.controller;
     return FocusedFindingView(
       key: Key('focused-finding-${finding.id}'),
       finding: finding,
       number: 1,
       total: total,
-      component: component,
+      component: controller.componentOf(finding),
+      likelyComponents: controller.likelyComponents(finding),
+      damageType: controller.damageTypeOf(finding),
       evidence: [
         for (final observation in assessment.observations)
           if (finding.observationIds.contains(observation.id))
@@ -356,6 +364,7 @@ class _AssessmentFindingReviewScreenState
         icon: const Icon(Icons.more_horiz),
         onSelected: (action) => _handleFindingAction(action, finding),
         itemBuilder: (context) => const [
+          PopupMenuItem(value: 'review', child: Text('Review details')),
           PopupMenuItem(
             value: 'uncertainty',
             child: Text('Need more evidence'),
@@ -366,20 +375,88 @@ class _AssessmentFindingReviewScreenState
       ),
       onOpenEvidence: _showObservationEvidence,
       onOpenCapture: _showCaptureEvidence,
-      onOpenMap: () => _chooseComponentFor(finding, component),
-      onReview: () => _confirm(finding),
+      onChooseComponent: (component) =>
+          controller.chooseComponent(finding.id, component),
+      onOpenMap: () => _chooseComponentFor(finding),
+      onChooseDamageType: () => _chooseDamageType(finding),
     );
   }
 
-  /// Opens the vehicle map, then the review form if a component was picked.
-  Future<void> _chooseComponentFor(
-    DamageFinding finding,
-    VehicleComponentId? current,
-  ) async {
-    final selected = await _chooseComponent(initialComponent: current);
-    if (!mounted || selected == null || selected == current) return;
-    await _confirm(finding, component: selected);
+  Future<void> _chooseComponentFor(DamageFinding finding) async {
+    final selected = await _chooseComponent(
+      initialComponent: widget.controller.componentOf(finding),
+      returnOnTap: true,
+    );
+    if (!mounted || selected == null) return;
+    widget.controller.chooseComponent(finding.id, selected);
   }
+
+  Future<void> _chooseDamageType(DamageFinding finding) async {
+    final detected = finding.damageType?.trim() ?? '';
+    final current = widget.controller.damageTypeOf(finding);
+    final selected = await _pickFromSheet(
+      title: 'What damage is this?',
+      options: [
+        for (final type in {
+          if (detected.isNotEmpty) detected,
+          ...commonDamageTypes,
+        })
+          (
+            key: 'damage-type-${type.replaceAll(' ', '-')}',
+            label: damageName(type),
+            value: type,
+          ),
+        (key: 'damage-type-other', label: 'Something else', value: ''),
+      ],
+      current: current,
+    );
+    if (!mounted || selected == null) return;
+    if (selected.isEmpty) {
+      await _confirm(finding);
+    } else {
+      widget.controller.chooseDamageType(finding.id, selected);
+    }
+  }
+
+  /// A short list to pick one value from, or null when it is closed.
+  Future<String?> _pickFromSheet({
+    required String title,
+    required List<({String key, String label, String value})> options,
+    String? current,
+  }) => showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    // Lets the list use the height it needs, and scroll when that is too much.
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (sheetContext) => SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Text(
+                title,
+                style: Theme.of(sheetContext).textTheme.titleLarge,
+              ),
+            ),
+            for (final option in options)
+              ListTile(
+                key: Key(option.key),
+                title: Text(option.label),
+                selected: option.value == current,
+                trailing: option.value == current
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () => Navigator.pop(sheetContext, option.value),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   void _handleAssessmentAction(String action) {
     switch (action) {
@@ -394,6 +471,8 @@ class _AssessmentFindingReviewScreenState
 
   void _handleFindingAction(String action, DamageFinding finding) {
     switch (action) {
+      case 'review':
+        _confirm(finding);
       case 'uncertainty':
         _recordUncertainty(finding);
       case 'undetermined':
@@ -403,73 +482,48 @@ class _AssessmentFindingReviewScreenState
     }
   }
 
-  VehicleComponentId? _quickConfirmComponent(
-    IntakeAssessment assessment,
-    DamageFinding finding,
-  ) {
-    if (finding.vehicleComponentId case final component?) return component;
-    final observationIds = finding.observationIds.toSet();
-    final detectorResult = VehicleComponentDetectorAdapter.resolveAll(
-      assessment.observations
-          .where((observation) => observationIds.contains(observation.id))
-          .map((observation) => observation.rawClass),
+  /// Confirms what is on screen, asking why only if the damage type changed.
+  Future<void> _confirmShown(DamageFinding finding) async {
+    final controller = widget.controller;
+    if (!controller.needsReason(finding)) {
+      await controller.submit(controller.confirmationOf(finding));
+      return;
+    }
+    await _showFields(
+      title: 'Why change the damage type?',
+      fields: const [_Field('reason', 'Reason', 'reason')],
+      requiredFields: {'reason'},
+      overrideRequired: false,
+      actionFromValues: (values) =>
+          controller.confirmationOf(finding, reason: values['reason']!),
     );
-    return switch (detectorResult) {
-      ExactVehicleComponentDetectorResult(:final componentId) => componentId,
-      _ => null,
-    };
   }
-
-  Future<void> _quickConfirm(
-    DamageFinding finding,
-    VehicleComponentId component,
-  ) => widget.controller.submit(
-    ConfirmFindingAction(
-      findingId: finding.id,
-      vehicleComponentId: component,
-      damageType: finding.damageType!,
-      reason: 'Appraiser confirmed the displayed component and damage type.',
-    ),
-  );
 
   Future<void> _notDamage(DamageFinding finding) async {
     if (finding.additionalViewRequests.isNotEmpty) {
       await _dismiss(finding);
       return;
     }
-    final reason = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
-              child: Text(
-                'Why is this not damage?',
-                style: Theme.of(sheetContext).textTheme.titleLarge,
-              ),
-            ),
-            for (final option in const [
-              ('reflection', 'Reflection'),
-              ('duplicate', 'Duplicate'),
-              ('existing-mark', 'Existing mark'),
-            ])
-              ListTile(
-                key: Key('dismiss-reason-${option.$1}'),
-                title: Text(option.$2),
-                onTap: () => Navigator.pop(sheetContext, option.$2),
-              ),
-            ListTile(
-              key: const Key('dismiss-reason-other'),
-              title: const Text('Other'),
-              onTap: () => Navigator.pop(sheetContext, ''),
-            ),
-          ],
+    final reason = await _pickFromSheet(
+      title: 'Why is this not damage?',
+      options: const [
+        (
+          key: 'dismiss-reason-reflection',
+          label: 'Reflection',
+          value: 'Reflection',
         ),
-      ),
+        (
+          key: 'dismiss-reason-duplicate',
+          label: 'Duplicate',
+          value: 'Duplicate',
+        ),
+        (
+          key: 'dismiss-reason-existing-mark',
+          label: 'Existing mark',
+          value: 'Existing mark',
+        ),
+        (key: 'dismiss-reason-other', label: 'Other', value: ''),
+      ],
     );
     if (!mounted || reason == null) return;
     if (reason.isEmpty) {
@@ -527,6 +581,7 @@ class _AssessmentFindingReviewScreenState
 
   Future<VehicleComponentId?> _chooseComponent({
     VehicleComponentId? initialComponent,
+    bool returnOnTap = false,
   }) async {
     final assessment = widget.controller.state.assessment;
     if (assessment == null) return null;
@@ -550,6 +605,7 @@ class _AssessmentFindingReviewScreenState
           items: _mapItems(assessment),
           dismissedFindingCounts: dismissedCounts,
           onViewEvidence: _viewMapEvidence,
+          returnOnTap: returnOnTap,
         ),
       ),
     );
@@ -673,10 +729,8 @@ class _AssessmentFindingReviewScreenState
     FindingReviewState.dismissed => 'Dismissed',
   };
 
-  Future<void> _confirm(
-    DamageFinding finding, {
-    VehicleComponentId? component,
-  }) async {
+  /// The full form, starting from what is on screen.
+  Future<void> _confirm(DamageFinding finding) async {
     await _showFields(
       title: 'Review finding',
       finding: finding,
@@ -685,13 +739,13 @@ class _AssessmentFindingReviewScreenState
           'vehicleComponent',
           'Vehicle component',
           'vehicle-component',
-          (component ?? finding.vehicleComponentId)?.wireValue ?? '',
+          widget.controller.componentOf(finding)?.wireValue ?? '',
         ),
         _Field(
           'damageType',
           'Damage type',
           'damage-type',
-          finding.damageType ?? '',
+          widget.controller.damageTypeOf(finding) ?? '',
         ),
         const _Field('reason', 'Reason', 'reason'),
         const _Field(

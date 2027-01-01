@@ -2,6 +2,7 @@ import 'package:autodentifyr/models/assessment.dart';
 import 'package:autodentifyr/models/vehicle_component.dart';
 import 'package:autodentifyr/presentation/controllers/assessment_finding_review_controller.dart';
 import 'package:autodentifyr/presentation/screens/assessment_finding_review_screen.dart';
+import 'package:autodentifyr/presentation/screens/vehicle_component_map_screen.dart';
 import 'package:autodentifyr/services/assessment_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -297,64 +298,137 @@ void main() {
       expect(continueCalls, 1);
     });
 
-    testWidgets('Focused suggestion chips open the finding editor', (
+    testWidgets('a likely part is confirmed in two taps without typing', (
       tester,
     ) async {
       final harness = await _Harness.create(
-        firstObservationClass: 'front-bumper-dent',
+        firstObservationClass: 'fender-dent',
       );
       await tester.pumpWidget(harness.widget);
       await tester.pumpAndSettle();
+      expect(find.text('Which fender?'), findsOneWidget);
 
-      final componentChip = find.byKey(const Key('focused-component'));
-      final damageTypeChip = find.byKey(const Key('focused-damage-type'));
-      expect(componentChip, findsOneWidget);
-      expect(
-        find.descendant(of: componentChip, matching: find.text('Front bumper')),
-        findsOneWidget,
-      );
-      expect(damageTypeChip, findsOneWidget);
-      expect(
-        find.descendant(
-          of: damageTypeChip,
-          matching: find.text('Front bumper dent'),
-        ),
-        findsOneWidget,
-      );
-
-      await tester.tap(componentChip);
+      await _tapVisible(tester, find.text('Right front'));
+      await tester.tap(find.text('Confirm and next'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Review finding'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      final saved = (await harness.repository.findById('assessment-1'))!;
+      final confirmed = saved.findings.first;
+      expect(confirmed.reviewState, FindingReviewState.confirmed);
+      expect(confirmed.vehicleComponentId, VehicleComponentId.rightFrontFender);
+      expect(confirmed.damageType, 'fender-dent');
       expect(
-        find.byKey(const Key('component-selector-Vehicle component')),
-        findsOneWidget,
+        saved.corrections.single.reason,
+        'Appraiser chose the component and confirmed the damage type.',
       );
-      expect(find.byKey(const Key('damage-type')), findsOneWidget);
+      expect(find.text('Is this a scratch?'), findsOneWidget);
     });
 
-    testWidgets('a part picked from the diagram fills in the review form', (
+    testWidgets('a part tapped on the map shows at once and is not saved', (
       tester,
     ) async {
       final harness = await _Harness.create();
       await tester.pumpWidget(harness.widget);
       await tester.pumpAndSettle();
-      await _tapVisible(tester, find.byKey(const Key('finding-map')));
-      await _chooseTopMapComponent(tester, 'Hood');
-      await _tapVisible(tester, find.text('Use Hood'));
+      for (final key in ['finding-map', 'focused-component']) {
+        await _tapVisible(tester, find.byKey(Key(key)));
+        expect(find.byType(VehicleComponentMapScreen), findsOneWidget);
+        await _chooseTopMapComponent(
+          tester,
+          key == 'finding-map' ? 'Hood' : 'Roof',
+        );
+        expect(find.byType(VehicleComponentMapScreen), findsNothing);
+        expect(find.byType(AlertDialog), findsNothing);
+      }
+      expect(find.text('Roof'), findsOneWidget);
+      expect(find.text('Confirm and next'), findsOneWidget);
+      final saved = (await harness.repository.findById('assessment-1'))!;
+      expect(saved.findings.first.reviewState, FindingReviewState.proposed);
+      expect(saved.findings.first.vehicleComponentId, isNull);
+    });
+
+    testWidgets('the main button asks for a missing part', (tester) async {
+      final harness = await _Harness.create();
+      await tester.pumpWidget(harness.widget);
+      await tester.pumpAndSettle();
+      final button = find.byKey(
+        const Key('confirm-and-next-proposed-observation-1'),
+      );
+      expect(
+        find.descendant(of: button, matching: find.text('Choose component')),
+        findsOneWidget,
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.byType(VehicleComponentMapScreen), findsOneWidget);
+      await tester.tap(find.byKey(const Key('cancel-component-map')));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm and next'), findsNothing);
+    });
+
+    testWidgets('a damage type from the list asks only for the reason', (
+      tester,
+    ) async {
+      final harness = await _Harness.create(firstObservationClass: 'roof-dent');
+      await tester.pumpWidget(harness.widget);
+      await tester.pumpAndSettle();
+
+      await _tapVisible(tester, find.byKey(const Key('focused-damage-type')));
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('damage-type-roof-dent')),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        [
+          for (final tile in tester.widgetList<ListTile>(find.byType(ListTile)))
+            (tile.title! as Text).data,
+        ],
+        ['Roof dent', 'Dent', 'Scratch', 'Something else'],
+      );
+      await tester.tap(find.byKey(const Key('damage-type-scratch')));
+      await tester.pumpAndSettle();
+      expect(find.text('Is this a scratch?'), findsOneWidget);
+
+      await tester.tap(find.text('Confirm and next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Why change the damage type?'), findsOneWidget);
+      expect(find.byKey(const Key('damage-type')), findsNothing);
+      await tester.tap(find.byKey(const Key('submit-action')));
+      await tester.pumpAndSettle();
+      expect(find.text('Reason is required.'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('reason')), 'Paint only.');
+      await tester.tap(find.byKey(const Key('submit-action')));
+      await tester.pumpAndSettle();
+
+      final saved = (await harness.repository.findById('assessment-1'))!;
+      expect(saved.findings.first.vehicleComponentId, VehicleComponentId.roof);
+      expect(saved.findings.first.damageType, 'scratch');
+      expect(saved.corrections.single.reason, 'Paint only.');
+    });
+
+    testWidgets('a damage type not in the list opens the full form', (
+      tester,
+    ) async {
+      final harness = await _Harness.create(
+        firstObservationClass: 'fender-dent',
+      );
+      await tester.pumpWidget(harness.widget);
+      await tester.pumpAndSettle();
+      await _tapVisible(tester, find.text('Left front'));
+      await _tapVisible(tester, find.byKey(const Key('focused-damage-type')));
+      await _tapVisible(tester, find.byKey(const Key('damage-type-other')));
       expect(find.text('Review finding'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byKey(const Key('component-selector-Vehicle component')),
-          matching: find.text('Hood'),
+          matching: find.text('Left front fender'),
         ),
         findsOneWidget,
-      );
-      final saved = (await harness.repository.findById('assessment-1'))!;
-      expect(
-        saved.findings.first.reviewState,
-        FindingReviewState.proposed,
-        reason: 'nothing is recorded until the form is saved',
+        reason: 'the form starts from what is on screen',
       );
     });
 
@@ -649,11 +723,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Finding 1 of 2, 80% confidence'), findsOneWidget);
-      await _tapVisible(
+      await _openFindingAction(
         tester,
-        find.byKey(const Key('confirm-and-next-proposed-observation-1')),
+        'proposed-observation-1',
+        'Review details',
       );
-      await tester.pumpAndSettle();
       expect(
         find.byKey(const Key('dialog-evidence-proposed-observation-1')),
         findsOneWidget,
@@ -696,14 +770,17 @@ void main() {
       await tester.pumpWidget(harness.widget);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('focused-component')));
-      await tester.pumpAndSettle();
+      await _openFindingAction(
+        tester,
+        'proposed-observation-1',
+        'Review details',
+      );
       await tester.tap(
         find.byKey(const Key('component-selector-Vehicle component')),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('No component selected'), findsOneWidget);
+      expect(find.text('Use Front bumper'), findsOneWidget);
       expect(find.text('Suggested: Front bumper'), findsOneWidget);
       expect(find.text('80% confidence'), findsOneWidget);
     });
@@ -714,11 +791,11 @@ void main() {
       );
       await tester.pumpWidget(candidateHarness.widget);
       await tester.pumpAndSettle();
-      await _tapVisible(
+      await _openFindingAction(
         tester,
-        find.byKey(const Key('confirm-and-next-proposed-observation-1')),
+        'proposed-observation-1',
+        'Review details',
       );
-      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const Key('component-selector-Vehicle component')),
       );
@@ -740,11 +817,11 @@ void main() {
       final unknownHarness = await _Harness.create();
       await tester.pumpWidget(unknownHarness.widget);
       await tester.pumpAndSettle();
-      await _tapVisible(
+      await _openFindingAction(
         tester,
-        find.byKey(const Key('confirm-and-next-proposed-observation-1')),
+        'proposed-observation-1',
+        'Review details',
       );
-      await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const Key('component-selector-Vehicle component')),
       );
@@ -761,11 +838,11 @@ void main() {
       await tester.pumpWidget(harness.widget);
       await tester.pumpAndSettle();
 
-      await _tapVisible(
+      await _openFindingAction(
         tester,
-        find.byKey(const Key('confirm-and-next-proposed-observation-1')),
+        'proposed-observation-1',
+        'Review details',
       );
-      await tester.pumpAndSettle();
       await _selectComponent(tester, 'Vehicle component', 'left-front fender');
       await tester.enterText(find.byKey(const Key('damage-type')), 'crease');
       await tester.enterText(
