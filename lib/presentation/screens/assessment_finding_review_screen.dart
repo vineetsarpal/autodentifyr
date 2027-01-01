@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'package:autodentifyr/core/theme/app_colors.dart';
+
 import 'package:autodentifyr/models/assessment.dart';
 import 'package:autodentifyr/models/vehicle_component.dart';
 import 'package:autodentifyr/presentation/controllers/assessment_finding_review_controller.dart';
@@ -636,7 +638,7 @@ class _AssessmentFindingReviewScreenState
                         boundsKey: Key(
                           'finding-thumbnail-bounds-${observation.id}',
                         ),
-                        outlineColor: Theme.of(context).colorScheme.tertiary,
+                        outlineColor: AppColors.surface,
                       ),
                     ),
                   ),
@@ -1357,7 +1359,7 @@ class _AssessmentFindingReviewScreenState
                     observation: observation,
                     imageKey: Key('dialog-evidence-image-${finding.id}'),
                     boundsKey: Key('dialog-evidence-bounds-${finding.id}'),
-                    outlineColor: Theme.of(context).colorScheme.tertiary,
+                    outlineColor: AppColors.surface,
                   ),
           ),
         ),

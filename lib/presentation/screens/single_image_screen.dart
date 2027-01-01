@@ -240,7 +240,6 @@ class _SingleImageScreenState extends State<SingleImageScreen> {
                   : null,
               icon: const Icon(Icons.photo_library),
               label: const Text('Select Image'),
-              backgroundColor: AppPalette.appGreen,
             ),
     );
   }

@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'package:autodentifyr/core/theme/app_colors.dart';
+
 import 'package:autodentifyr/models/assessment.dart';
 
 /// A photo with a normalized model observation drawn over it.
@@ -122,7 +124,7 @@ class ObservationEvidenceViewer extends StatelessWidget {
                 boundsKey:
                     boundsKey ??
                     Key('finding-observation-bounds-${observation.id}'),
-                outlineColor: Theme.of(context).colorScheme.tertiary,
+                outlineColor: AppColors.surface,
               ),
             ),
           ),
@@ -151,7 +153,7 @@ class _ObservationBoundsPainter extends CustomPainter {
       bottom * size.height,
     );
     final shadow = Paint()
-      ..color = Colors.black87
+      ..color = AppColors.ink
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6;
     final outline = Paint()

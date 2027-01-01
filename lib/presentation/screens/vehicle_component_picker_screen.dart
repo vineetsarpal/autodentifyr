@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import 'package:autodentifyr/core/theme/app_colors.dart';
 import 'package:flutter/services.dart';
 
 import 'package:autodentifyr/models/assessment.dart';
@@ -485,7 +487,8 @@ class _VehicleComponentPickerScreenState
             ),
             const SizedBox(height: 8),
             SizedBox(
-              height: 152,
+              // Grows with text so the evidence details are never cut off.
+              height: 72 + MediaQuery.textScalerOf(context).scale(90),
               child: PageView.builder(
                 key: const Key('picker-evidence-carousel'),
                 itemCount: evidence.length,
@@ -562,7 +565,7 @@ class _VehicleComponentPickerScreenState
                         boundsKey: Key(
                           'picker-evidence-thumbnail-bounds-${item.observation.id}',
                         ),
-                        outlineColor: Theme.of(context).colorScheme.tertiary,
+                        outlineColor: AppColors.surface,
                       ),
                     ),
                   ),
@@ -581,9 +584,15 @@ class _VehicleComponentPickerScreenState
                         const SizedBox(height: 4),
                         Text(
                           '${(item.observation.confidence * 100).toStringAsFixed(1)}% confidence',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 4),
-                        const Text('Tap to inspect bounds'),
+                        const Text(
+                          'Tap to inspect bounds',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ],
                     ),
                   ),

@@ -33,7 +33,7 @@ void main() {
       int rebuildKey = 0,
     }) => tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.darkThemeMode,
+        theme: AppTheme.light,
         home: Scaffold(
           body: CameraInferenceBody(
             controller: controller,

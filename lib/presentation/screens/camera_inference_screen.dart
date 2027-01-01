@@ -78,6 +78,8 @@ class _CameraInferenceScreenState extends State<CameraInferenceScreen>
         MediaQuery.of(context).orientation == Orientation.landscape;
 
     return Scaffold(
+      // The camera and its messages are drawn for a dark background.
+      backgroundColor: AppPalette.blackColor,
       appBar: AppBar(title: const Text('Live Detection'), centerTitle: true),
       body: CameraInferenceBody(
         controller: _controller,
