@@ -13,6 +13,11 @@ abstract final class AppColors {
   static const damage = Color(0xFFC2301A);
   static const damageTint = Color(0xFFFBE9E5);
   static const divider = Color(0xFFD5DCE2);
+
+  /// Behind white text and icons on a photo or the live camera. Dark enough
+  /// to keep them readable over a white car in full sun.
+  static const photoScrim = Color(0xB3000000);
+  static const photoBackground = Color(0xFF000000);
 }
 
 /// Color roles that Material's [ColorScheme] does not name.

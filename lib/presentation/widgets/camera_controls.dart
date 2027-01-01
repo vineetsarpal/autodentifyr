@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:autodentifyr/models/models.dart';
-import 'package:autodentifyr/core/theme/app_palette.dart';
+import 'package:autodentifyr/core/theme/app_colors.dart';
 import 'control_button.dart';
 
 /// A widget containing camera control buttons
@@ -38,7 +38,7 @@ class CameraControls extends StatelessWidget {
             child: Column(
               children: [
                 ControlButton(
-                  content: '${currentZoomLevel.toStringAsFixed(1)}x',
+                  tooltip: 'Change zoom',
                   onPressed: () => onZoomChanged(
                     currentZoomLevel < 0.75
                         ? 1.0
@@ -46,32 +46,34 @@ class CameraControls extends StatelessWidget {
                         ? 3.0
                         : 0.5,
                   ),
+                  child: Text(
+                    '${currentZoomLevel.toStringAsFixed(1)}x',
+                    style: const TextStyle(color: AppColors.surface),
+                  ),
                 ),
                 SizedBox(height: isLandscape ? 8 : 12),
                 ControlButton(
-                  content: Icons.adjust,
+                  tooltip: 'Confidence threshold',
                   onPressed: () => onSliderToggled(SliderType.confidence),
+                  child: const Icon(Icons.adjust),
                 ),
                 SizedBox(height: isLandscape ? 12 : 24),
-                CircleAvatar(
-                  radius: isLandscape ? 24 : 32,
-                  backgroundColor: AppPalette.whiteColor,
-                  child: CircleAvatar(
-                    radius: isLandscape ? 22 : 30,
-                    backgroundColor: AppPalette.overlayBackgroundColor,
-                    child: isCapturing
-                        ? const CircularProgressIndicator(
-                            color: AppPalette.whiteColor,
-                          )
-                        : IconButton(
-                            iconSize: isLandscape ? 28 : 36,
-                            icon: const Icon(
-                              Icons.camera_alt,
-                              color: AppPalette.whiteColor,
-                            ),
-                            onPressed: onCapture,
-                          ),
+                IconButton(
+                  tooltip: 'Capture this view',
+                  onPressed: isCapturing ? null : onCapture,
+                  iconSize: isLandscape ? 28 : 36,
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.photoScrim,
+                    disabledBackgroundColor: AppColors.photoScrim,
+                    foregroundColor: AppColors.surface,
+                    fixedSize: Size.square(isLandscape ? 52 : 64),
+                    side: const BorderSide(color: AppColors.surface, width: 2),
                   ),
+                  icon: isCapturing
+                      ? const CircularProgressIndicator(
+                          color: AppColors.surface,
+                        )
+                      : const Icon(Icons.camera_alt),
                 ),
               ],
             ),

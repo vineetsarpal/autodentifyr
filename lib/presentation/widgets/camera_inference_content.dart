@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:autodentifyr/core/theme/app_palette.dart';
+import 'package:autodentifyr/core/theme/app_colors.dart';
 import 'package:ultralytics_yolo/yolo_streaming_config.dart';
 import 'package:ultralytics_yolo/yolo_view.dart';
 import 'package:autodentifyr/presentation/controllers/camera_inference_controller.dart';
@@ -34,7 +34,7 @@ class CameraInferenceContent extends StatelessWidget {
       return const Center(
         child: Text(
           'No model loaded',
-          style: TextStyle(color: AppPalette.whiteColor),
+          style: TextStyle(color: AppColors.surface),
         ),
       );
     }
@@ -68,7 +68,7 @@ class _LiveCameraState extends State<_LiveCamera> {
       return const Center(
         child: Text(
           'Unable to load the model. Please try again.',
-          style: TextStyle(color: AppPalette.whiteColor),
+          style: TextStyle(color: AppColors.surface),
         ),
       );
     }

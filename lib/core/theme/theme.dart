@@ -72,6 +72,8 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         elevation: 0,
+        // No side margin, so cards line up with the text and buttons.
+        margin: const EdgeInsets.symmetric(vertical: 4),
         color: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),

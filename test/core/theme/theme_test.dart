@@ -74,6 +74,10 @@ void main() {
         scheme.errorContainer,
       ),
       'damage on error container': (scheme.error, scheme.errorContainer),
+      'camera text over a white car': (
+        AppColors.surface,
+        Color.alphaBlend(AppColors.photoScrim, Colors.white),
+      ),
       'snack bar text': (
         theme.snackBarTheme.contentTextStyle!.color!,
         theme.snackBarTheme.backgroundColor!,

@@ -1,10 +1,10 @@
 import 'dart:io';
 
+import 'package:autodentifyr/core/theme/app_colors.dart';
 import 'package:autodentifyr/models/assessment.dart';
 import 'package:autodentifyr/presentation/bloc/auth/auth_bloc.dart';
 import 'package:autodentifyr/presentation/screens/login_screen.dart';
 import 'package:autodentifyr/presentation/widgets/assessment_evidence_selector.dart';
-import 'package:autodentifyr/presentation/widgets/control_button.dart';
 import 'package:autodentifyr/presentation/widgets/display_sized_asset_image.dart';
 import 'package:autodentifyr/presentation/widgets/model_loading_overlay.dart';
 import 'package:autodentifyr/presentation/widgets/observation_evidence.dart';
@@ -312,45 +312,23 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets(
-      'loading logo and control asset retain tint, size and button action',
-      (tester) async {
-        await tester.pumpWidget(
-          _app(
-            3,
-            const ModelLoadingOverlay(
-              loadingMessage: 'Loading damage model...',
-              downloadProgress: .5,
-            ),
+    testWidgets('loading logo keeps its tint and size', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          3,
+          const ModelLoadingOverlay(
+            loadingMessage: 'Loading damage model...',
+            downloadProgress: .5,
           ),
-        );
-        var widget = tester.widget<Image>(find.byType(Image));
-        var provider = widget.image as ResizeImage;
-        expect((widget.width, widget.height), (120, 120));
-        expect((provider.width, provider.height), (360, 360));
-        expect(widget.color, Colors.white.withValues(alpha: .8));
-        expect(find.text('50.0%'), findsOneWidget);
-        var presses = 0;
-        await tester.pumpWidget(
-          _app(
-            3,
-            Center(
-              child: ControlButton(
-                content: 'assets/app_icon.png',
-                onPressed: () => presses++,
-              ),
-            ),
-          ),
-        );
-        widget = tester.widget<Image>(find.byType(Image));
-        provider = widget.image as ResizeImage;
-        expect((widget.width, widget.height), (24, 24));
-        expect((provider.width, provider.height), (72, 72));
-        expect(widget.color, Colors.white);
-        await tester.tap(find.byType(IconButton));
-        expect(presses, 1);
-      },
-    );
+        ),
+      );
+      final widget = tester.widget<Image>(find.byType(Image));
+      final provider = widget.image as ResizeImage;
+      expect((widget.width, widget.height), (120, 120));
+      expect((provider.width, provider.height), (360, 360));
+      expect(widget.color, AppColors.surface);
+      expect(find.text('50.0%'), findsOneWidget);
+    });
   });
 }
 

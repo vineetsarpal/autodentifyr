@@ -52,7 +52,7 @@ class CameraInferenceOverlay extends StatelessWidget {
     if (controller.activeSlider == SliderType.confidence) {
       return ThresholdPill(
         label:
-            'CONFIDENCE THRESHOLD: ${controller.confidenceThreshold.toStringAsFixed(2)}',
+            'Confidence threshold: ${controller.confidenceThreshold.toStringAsFixed(2)}',
       );
     }
     return const SizedBox.shrink();

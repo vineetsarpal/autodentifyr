@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:autodentifyr/core/theme/app_palette.dart';
+import 'package:autodentifyr/core/theme/app_colors.dart';
 
 /// A pill-shaped container for displaying threshold values
 class ThresholdPill extends StatelessWidget {
@@ -12,13 +12,13 @@ class ThresholdPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: AppPalette.barBackgroundColor,
+        color: AppColors.photoScrim,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Text(
         label,
         style: const TextStyle(
-          color: AppPalette.whiteColor,
+          color: AppColors.surface,
           fontWeight: FontWeight.w600,
         ),
       ),
