@@ -61,19 +61,11 @@ class HomeScreen extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.textScalerOf(context).scale(300),
-            ),
-            child: Semantics(
-              header: true,
-              child: Text(
-                'What would you like to do?',
-                style: Theme.of(context).textTheme.displaySmall,
-              ),
-            ),
+        Semantics(
+          header: true,
+          child: Text(
+            'Decode the damage',
+            style: Theme.of(context).textTheme.displaySmall,
           ),
         ),
         const SizedBox(height: 24),

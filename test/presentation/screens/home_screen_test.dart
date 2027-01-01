@@ -34,7 +34,7 @@ void main() {
   ) async {
     await pumpHome(tester);
 
-    final question = find.text('What would you like to do?');
+    final question = find.text('Decode the damage');
     final photo = find.text('Analyze Photo');
     final live = find.text('Live Detection');
     final workspace = find.text('Assessment Workspace');
