@@ -382,6 +382,13 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(
+        [
+          for (final tile in tester.widgetList<ListTile>(find.byType(ListTile)))
+            (tile.title! as Text).data,
+        ],
+        ['Roof dent', 'Dent', 'Scratch', 'Something else'],
+      );
       await tester.tap(find.byKey(const Key('damage-type-scratch')));
       await tester.pumpAndSettle();
       expect(find.text('Is this a scratch?'), findsOneWidget);
