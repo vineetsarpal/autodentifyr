@@ -157,7 +157,10 @@ void main() {
       await tester.tap(find.byKey(const Key('start-assessment')));
       await tester.pumpAndSettle();
       expect(find.text('Appraiser name is required.'), findsOneWidget);
-      expect(find.text('New Intake Assessment'), findsOneWidget);
+      expect(
+        find.widgetWithText(AlertDialog, 'New assessment'),
+        findsOneWidget,
+      );
 
       await tester.enterText(
         find.byKey(const Key('vehicle-display-label')),
@@ -174,12 +177,15 @@ void main() {
         find.text('Device storage is temporarily unavailable.'),
         findsWidgets,
       );
-      expect(find.text('New Intake Assessment'), findsOneWidget);
+      expect(
+        find.widgetWithText(AlertDialog, 'New assessment'),
+        findsOneWidget,
+      );
       expect(find.text('Blue hatchback'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('start-assessment')));
       await tester.pumpAndSettle();
-      expect(find.text('New Intake Assessment'), findsNothing);
+      expect(find.text('New assessment'), findsNothing);
       expect(find.text('Blue hatchback'), findsOneWidget);
     });
     testWidgets('creates a Draft and opens every assessment stage', (

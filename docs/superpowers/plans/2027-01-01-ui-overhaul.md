@@ -112,7 +112,7 @@
 
 **Files:** Remaining screens and widgets that name `AppPalette`. Delete `app_palette.dart`.
 
-- [ ] **Step 1: Move the remaining users of `AppPalette`** onto the theme. Camera and full-screen photo controls keep dark backgrounds.
-- [ ] **Step 2: Run Impeccable's critique** on screenshots of every screen and fix what it finds within the spec.
-- [ ] **Step 3: Check every screen** at 320 px, landscape, tablet width and 200% text, and with a screen reader.
-- [ ] **Step 4: Run the full checks and delete `app_palette.dart`.**
+- [x] **Step 1: Move the remaining users of `AppPalette`** onto the theme. Camera and full-screen photo controls keep dark backgrounds.
+- [x] **Step 2: Run Impeccable's critique** on screenshots of every screen and fix what it finds within the spec.
+- [x] **Step 3: Check every screen** at 320 px, landscape, tablet width and 200% text, and with a screen reader.
+- [x] **Step 4: Run the full checks and delete `app_palette.dart`.**

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:autodentifyr/presentation/widgets/page_layout.dart';
 import 'package:autodentifyr/core/theme/app_colors.dart';
 import 'package:autodentifyr/presentation/widgets/assessment_list_row.dart';
 
@@ -243,15 +244,14 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
           canPop: !saving,
           child: AlertDialog(
             title: Text(
-              existingVehicle == null
-                  ? 'New Intake Assessment'
-                  : 'Another Intake Assessment',
+              existingVehicle == null ? 'New assessment' : 'Another assessment',
             ),
             content: SingleChildScrollView(
               child: Form(
                 key: formKey,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (vehicles.isNotEmpty) ...[
                       Wrap(
@@ -464,7 +464,7 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
                           });
                         }
                       },
-                child: const Text('Start Draft'),
+                child: const Text('Start draft'),
               ),
             ],
           ),
@@ -482,23 +482,17 @@ class _AssessmentWorkflowScreenState extends State<AssessmentWorkflowScreen> {
     bool required = false,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(required ? '$label *' : label),
-        const SizedBox(height: 6),
-        TextFormField(
-          key: Key(key),
-          initialValue: initialValue,
-          onChanged: onChanged,
-          validator: required
-              ? (value) => (value?.trim().isEmpty ?? true)
-                    ? '$label is required.'
-                    : null
-              : null,
-          decoration: InputDecoration(hintText: label),
-        ),
-      ],
+    child: LabeledField(
+      label: required ? '$label *' : label,
+      child: TextFormField(
+        key: Key(key),
+        initialValue: initialValue,
+        onChanged: onChanged,
+        validator: required
+            ? (value) =>
+                  (value?.trim().isEmpty ?? true) ? '$label is required.' : null
+            : null,
+      ),
     ),
   );
 
@@ -548,101 +542,110 @@ class _AssessmentWorkspaceScreen extends StatelessWidget {
           final deleting =
               controller.state.phase == AssessmentWorkflowPhase.deleting;
           final progress = AssessmentProgress.fromAssessment(assessment);
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(
-                _vehicleLabel(assessment.vehicle),
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              Text(assessment.status.label),
-              if (editable) ...[
+          return PageContent(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              children: [
                 Text(
-                  '${progress.readyStageCount} of 5 stages ready • '
-                  '${progress.outstandingCount} outstanding before completion',
+                  _vehicleLabel(assessment.vehicle),
+                  style: Theme.of(context).textTheme.headlineSmall,
                 ),
-                LinearProgressIndicator(value: progress.readyStageCount / 5),
+                Text(assessment.status.label),
+                if (editable) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    '${progress.readyStageCount} of 5 stages ready, '
+                    '${progress.outstandingCount} outstanding before completion',
+                  ),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(
+                    value: progress.readyStageCount / 5,
+                    minHeight: 6,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Text('Appraiser: ${assessment.appraiserProfile.displayName}'),
+                if (assessment.vehicle.vin != null)
+                  Text('VIN: ${assessment.vehicle.vin}'),
+                if (assessment.vehicle.licencePlate != null)
+                  Text('Licence plate: ${assessment.vehicle.licencePlate}'),
+                const SizedBox(height: 20),
+                _stage(
+                  stage: AssessmentStage.evidence,
+                  progress: progress,
+                  key: 'open-evidence',
+                  icon: Icons.add_a_photo_outlined,
+                  label: AssessmentStage.evidence.action,
+                  enabled: editable,
+                  onPressed: openEvidence,
+                  context: context,
+                ),
+                _stage(
+                  stage: AssessmentStage.findings,
+                  progress: progress,
+                  key: 'open-findings',
+                  icon: Icons.fact_check_outlined,
+                  label: AssessmentStage.findings.action,
+                  enabled: editable,
+                  onPressed: openFindings,
+                  context: context,
+                ),
+                _stage(
+                  stage: AssessmentStage.severity,
+                  progress: progress,
+                  key: 'open-severity',
+                  icon: Icons.monitor_heart_outlined,
+                  label: AssessmentStage.severity.action,
+                  enabled: editable,
+                  onPressed: openSeverity,
+                  context: context,
+                ),
+                _stage(
+                  stage: AssessmentStage.estimate,
+                  progress: progress,
+                  key: 'open-estimate',
+                  icon: Icons.receipt_long_outlined,
+                  label: AssessmentStage.estimate.action,
+                  enabled: editable,
+                  onPressed: openEstimate,
+                  context: context,
+                ),
+                _stage(
+                  stage: AssessmentStage.finalReview,
+                  progress: progress,
+                  key: 'open-completion',
+                  icon: Icons.task_alt_outlined,
+                  label: editable
+                      ? AssessmentStage.finalReview.action
+                      : 'Revisions and reports',
+                  enabled: true,
+                  onPressed: openCompletion,
+                  context: context,
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  key: const Key('delete-assessment'),
+                  onPressed: deleting
+                      ? null
+                      : () => _deleteAssessment(context, assessment),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Delete assessment'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    Navigator.pop(context);
+                    await startAnother(assessment.vehicle);
+                  },
+                  icon: const Icon(Icons.copy_outlined),
+                  label: const Text('New assessment for this vehicle'),
+                ),
               ],
-              Text('Appraiser: ${assessment.appraiserProfile.displayName}'),
-              if (assessment.vehicle.vin != null)
-                Text('VIN: ${assessment.vehicle.vin}'),
-              if (assessment.vehicle.licencePlate != null)
-                Text('Licence plate: ${assessment.vehicle.licencePlate}'),
-              const SizedBox(height: 20),
-              _stage(
-                stage: AssessmentStage.evidence,
-                progress: progress,
-                key: 'open-evidence',
-                icon: Icons.add_a_photo_outlined,
-                label: AssessmentStage.evidence.action,
-                enabled: editable,
-                onPressed: openEvidence,
-                context: context,
-              ),
-              _stage(
-                stage: AssessmentStage.findings,
-                progress: progress,
-                key: 'open-findings',
-                icon: Icons.fact_check_outlined,
-                label: AssessmentStage.findings.action,
-                enabled: editable,
-                onPressed: openFindings,
-                context: context,
-              ),
-              _stage(
-                stage: AssessmentStage.severity,
-                progress: progress,
-                key: 'open-severity',
-                icon: Icons.monitor_heart_outlined,
-                label: AssessmentStage.severity.action,
-                enabled: editable,
-                onPressed: openSeverity,
-                context: context,
-              ),
-              _stage(
-                stage: AssessmentStage.estimate,
-                progress: progress,
-                key: 'open-estimate',
-                icon: Icons.receipt_long_outlined,
-                label: AssessmentStage.estimate.action,
-                enabled: editable,
-                onPressed: openEstimate,
-                context: context,
-              ),
-              _stage(
-                stage: AssessmentStage.finalReview,
-                progress: progress,
-                key: 'open-completion',
-                icon: Icons.task_alt_outlined,
-                label: editable
-                    ? AssessmentStage.finalReview.action
-                    : 'Revisions and Reports',
-                enabled: true,
-                onPressed: openCompletion,
-                context: context,
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                key: const Key('delete-assessment'),
-                onPressed: deleting
-                    ? null
-                    : () => _deleteAssessment(context, assessment),
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Delete assessment'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.error,
-                ),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  Navigator.pop(context);
-                  await startAnother(assessment.vehicle);
-                },
-                icon: const Icon(Icons.copy_outlined),
-                label: const Text('New assessment for this Vehicle'),
-              ),
-            ],
+            ),
           );
         },
       ),
@@ -760,9 +763,16 @@ class _AssessmentWorkspaceScreen extends StatelessWidget {
     }
     final summary = switch (stage) {
       AssessmentStage.evidence =>
-        '${progress.acceptedCaptureCount} accepted Captures',
+        progress.acceptedCaptureCount == 1
+            ? '1 accepted Capture'
+            : '${progress.acceptedCaptureCount} accepted Captures',
       AssessmentStage.findings =>
-        '${progress.proposedDecisionCount} Proposed decisions needed',
+        progress.proposedDecisionCount == 1
+            ? '1 Proposed decision needed'
+            : '${progress.proposedDecisionCount} Proposed decisions needed',
+      AssessmentStage.severity || AssessmentStage.estimate
+          when progress.confirmedFindingCount == 0 =>
+        'No confirmed findings',
       AssessmentStage.severity =>
         '${progress.currentSeverityReviewCount} of ${progress.confirmedFindingCount} Confirmed reviewed',
       AssessmentStage.estimate =>
@@ -770,7 +780,7 @@ class _AssessmentWorkspaceScreen extends StatelessWidget {
       AssessmentStage.finalReview => 'Final review',
     };
     final prerequisite = progress.prerequisiteFor(stage);
-    if (prerequisite != null) return '$summary • $prerequisite';
-    return '$summary • ${progress.readyFor(stage) ? 'Ready' : '${progress.outstandingFor(stage)} outstanding'}';
+    if (prerequisite != null) return '$summary. $prerequisite';
+    return '$summary. ${progress.readyFor(stage) ? 'Ready' : '${progress.outstandingFor(stage)} outstanding'}';
   }
 }

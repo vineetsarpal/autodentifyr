@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:autodentifyr/presentation/widgets/page_layout.dart';
 import 'package:autodentifyr/models/assessment.dart';
 import 'package:autodentifyr/presentation/controllers/assessment_estimate_controller.dart';
 
@@ -29,33 +30,29 @@ class _AssessmentEstimateScreenState extends State<AssessmentEstimateScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Draft Estimate')),
+    appBar: AppBar(title: const Text('Review estimate')),
     bottomNavigationBar: widget.onContinue == null
         ? null
-        : SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: ListenableBuilder(
-                listenable: widget.controller,
-                builder: (context, _) {
-                  final state = widget.controller.state;
-                  return FilledButton(
-                    key: const Key('continue-assessment'),
-                    onPressed: state.phase == AssessmentEstimatePhase.ready
-                        ? widget.onContinue
-                        : null,
-                    child: state.phase == AssessmentEstimatePhase.calculating
-                        ? const Text('Updating estimate...')
-                        : const Text('Continue to final review'),
-                  );
-                },
-              ),
-            ),
+        : ListenableBuilder(
+            listenable: widget.controller,
+            builder: (context, _) {
+              final state = widget.controller.state;
+              return PageAction(
+                buttonKey: const Key('continue-assessment'),
+                onPressed: state.phase == AssessmentEstimatePhase.ready
+                    ? widget.onContinue
+                    : null,
+                label: state.phase == AssessmentEstimatePhase.calculating
+                    ? 'Updating estimate...'
+                    : 'Continue to final review',
+              );
+            },
           ),
     body: SafeArea(
       child: ListenableBuilder(
         listenable: widget.controller,
-        builder: (context, _) => _buildState(widget.controller.state),
+        builder: (context, _) =>
+            PageContent(child: _buildState(widget.controller.state)),
       ),
     ),
   );
@@ -72,8 +69,11 @@ class _AssessmentEstimateScreenState extends State<AssessmentEstimateScreen> {
       );
     }
     final estimate = assessment.estimate;
+    final recalculate = state.phase == AssessmentEstimatePhase.calculating
+        ? null
+        : () => widget.controller.submit(const RecalculateEstimateAction());
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       children: [
         if (state.message != null)
           Material(
@@ -83,26 +83,34 @@ class _AssessmentEstimateScreenState extends State<AssessmentEstimateScreen> {
               child: Text(state.message!),
             ),
           ),
-        Row(
+        // Side by side while both fit, and stacked with large text.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
           children: [
-            Expanded(
-              child: Text(
-                estimate?.isPartial ?? false
-                    ? 'Partial Estimate'
-                    : 'Draft Estimate',
-                style: Theme.of(context).textTheme.headlineSmall,
+            Text(
+              estimate?.isPartial ?? false
+                  ? 'Partial estimate'
+                  : 'Draft estimate',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            // The main action only until there is an estimate to continue with.
+            if (estimate == null)
+              FilledButton.icon(
+                key: const Key('recalculate-estimate'),
+                onPressed: recalculate,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Recalculate'),
+              )
+            else
+              OutlinedButton.icon(
+                key: const Key('recalculate-estimate'),
+                onPressed: recalculate,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Recalculate'),
               ),
-            ),
-            FilledButton.icon(
-              key: const Key('recalculate-estimate'),
-              onPressed: state.phase == AssessmentEstimatePhase.calculating
-                  ? null
-                  : () => widget.controller.submit(
-                      const RecalculateEstimateAction(),
-                    ),
-              icon: const Icon(Icons.refresh),
-              label: const Text('Recalculate'),
-            ),
           ],
         ),
         const SizedBox(height: 8),
@@ -145,7 +153,7 @@ class _AssessmentEstimateScreenState extends State<AssessmentEstimateScreen> {
               ),
             ],
           ),
-          for (final assumption in estimate.assumptions) Text('• $assumption'),
+          for (final assumption in estimate.assumptions) Text(assumption),
           const SizedBox(height: 20),
           Text(
             '${estimate.overrides.length} recorded '
@@ -247,7 +255,7 @@ class _AssessmentEstimateScreenState extends State<AssessmentEstimateScreen> {
           canPop: !saving,
           child: AlertDialog(
             scrollable: true,
-            title: const Text('Override Repair Operation'),
+            title: const Text('Override repair operation'),
             content: SingleChildScrollView(
               child: Form(
                 key: formKey,
@@ -477,35 +485,30 @@ class _AssessmentEstimateScreenState extends State<AssessmentEstimateScreen> {
     ValueChanged<String>? onChanged,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(required || (requiredWhen?.call() ?? false) ? '$label *' : label),
-        const SizedBox(height: 6),
-        TextFormField(
-          key: Key(key),
-          controller: controller,
-          onChanged: onChanged,
-          minLines: multiline ? 2 : 1,
-          maxLines: multiline ? 4 : 1,
-          keyboardType: numeric
-              ? TextInputType.number
-              : multiline
-              ? TextInputType.multiline
-              : TextInputType.text,
-          textInputAction: multiline
-              ? TextInputAction.newline
-              : TextInputAction.next,
-          validator: (value) {
-            if ((required || (requiredWhen?.call() ?? false)) &&
-                (value?.trim().isEmpty ?? true)) {
-              return '$label is required.';
-            }
-            return validator?.call(value);
-          },
-          decoration: InputDecoration(hintText: label),
-        ),
-      ],
+    child: LabeledField(
+      label: required || (requiredWhen?.call() ?? false) ? '$label *' : label,
+      child: TextFormField(
+        key: Key(key),
+        controller: controller,
+        onChanged: onChanged,
+        minLines: multiline ? 2 : 1,
+        maxLines: multiline ? 4 : 1,
+        keyboardType: numeric
+            ? TextInputType.number
+            : multiline
+            ? TextInputType.multiline
+            : TextInputType.text,
+        textInputAction: multiline
+            ? TextInputAction.newline
+            : TextInputAction.next,
+        validator: (value) {
+          if ((required || (requiredWhen?.call() ?? false)) &&
+              (value?.trim().isEmpty ?? true)) {
+            return '$label is required.';
+          }
+          return validator?.call(value);
+        },
+      ),
     ),
   );
 

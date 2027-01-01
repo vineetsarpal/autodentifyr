@@ -97,7 +97,12 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 20),
         Semantics(
           header: true,
-          child: Text('AutoDentifyr', style: textTheme.displaySmall),
+          // One word, so large text shrinks to fit instead of breaking it.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text('AutoDentifyr', style: textTheme.displaySmall),
+          ),
         ),
         const SizedBox(height: 4),
         Text('Damage decoded', style: mutedText),

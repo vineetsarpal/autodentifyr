@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'package:autodentifyr/models/damage_names.dart';
+import 'package:autodentifyr/presentation/widgets/page_layout.dart';
 import 'package:autodentifyr/models/assessment.dart';
 import 'package:autodentifyr/models/vehicle_component.dart';
 import 'package:autodentifyr/presentation/controllers/assessment_completion_controller.dart';
@@ -52,7 +54,8 @@ class _AssessmentCompletionScreenState
     body: SafeArea(
       child: ListenableBuilder(
         listenable: widget.controller,
-        builder: (context, _) => _buildState(widget.controller.state),
+        builder: (context, _) =>
+            PageContent(child: _buildState(widget.controller.state)),
       ),
     ),
   );
@@ -90,7 +93,7 @@ class _AssessmentCompletionScreenState
             revisionId: selectedRevisionId,
           );
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       children: [
         if (state.message != null)
           Material(
@@ -186,13 +189,13 @@ class _AssessmentCompletionScreenState
             label: const Text('Finish assessment'),
           ),
         ] else if (assessment.status == IntakeAssessmentStatus.completed) ...[
-          FilledButton.icon(
+          OutlinedButton.icon(
             key: const Key('reopen-assessment'),
             onPressed: state.phase == AssessmentCompletionPhase.saving
                 ? null
                 : widget.controller.reopen,
             icon: const Icon(Icons.edit_outlined),
-            label: const Text('Reopen as Draft'),
+            label: const Text('Reopen as draft'),
           ),
         ],
         if (assessment.status != IntakeAssessmentStatus.voided) ...[
@@ -215,26 +218,29 @@ class _AssessmentCompletionScreenState
           for (final revision in assessment.completedRevisions)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: ChoiceChip(
-                key: Key('revision-${revision.id}'),
-                selected: selectedRevisionId == revision.id,
-                onSelected: _reportBusy
-                    ? null
-                    : (_) => setState(() {
-                        _selectedRevisionId = revision.id;
-                        _preparedReport = null;
-                      }),
-                label: Text('Revision ${revision.revisionNumber}'),
+              title: Align(
+                alignment: Alignment.centerLeft,
+                child: ChoiceChip(
+                  key: Key('revision-${revision.id}'),
+                  selected: selectedRevisionId == revision.id,
+                  onSelected: _reportBusy
+                      ? null
+                      : (_) => setState(() {
+                          _selectedRevisionId = revision.id;
+                          _preparedReport = null;
+                        }),
+                  label: Text('Revision ${revision.revisionNumber}'),
+                ),
               ),
               subtitle: Text(
-                '${revision.completedByName} • ${formatAssessmentDateTime(context, revision.completedAt)}',
+                '${revision.completedByName}, ${formatAssessmentDateTime(context, revision.completedAt)}',
               ),
             ),
         ],
         if (document != null) ...[
           const Divider(height: 32),
           Text(
-            'Report preview • Revision ${document.revisionNumber}',
+            'Report preview, revision ${document.revisionNumber}',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 8),
@@ -449,7 +455,7 @@ class _VoidAssessmentDialogState extends State<_VoidAssessmentDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
-    title: const Text('Void Intake Assessment'),
+    title: const Text('Void assessment'),
     content: TextField(
       key: const Key('void-reason'),
       controller: _reason,
@@ -652,9 +658,9 @@ class _AssessmentSummary extends StatelessWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final capture in captures)
+          for (final (index, capture) in captures.indexed)
             Semantics(
-              label: 'Photo ${capture.id}',
+              label: 'Photo ${index + 1}',
               child: SizedBox(
                 width: 140,
                 height: 100,
@@ -683,7 +689,7 @@ class _AssessmentSummary extends StatelessWidget {
         ),
       for (final finding in findings) ...[
         Text(
-          '${_summaryComponentLabel(finding)} • ${_summaryDamageType(finding)}',
+          '${_summaryComponentLabel(finding)}, ${_summaryDamageType(finding)}',
         ),
         if (finding is DamageFinding &&
             isSeverityCurrent != null &&
@@ -722,8 +728,8 @@ class _AssessmentSummary extends StatelessWidget {
       const SizedBox(height: 12),
       Text(
         estimate?.isPartial ?? false
-            ? 'Partial Estimate • pricing gaps'
-            : 'Assessment Estimate',
+            ? 'Partial estimate, some prices missing'
+            : 'Assessment estimate',
         style: Theme.of(context).textTheme.titleMedium,
       ),
       if (estimate == null) const Text('Estimate has not been reviewed.'),
@@ -763,9 +769,14 @@ String _summaryComponentLabel(Object finding) => switch (finding) {
 };
 
 String _summaryDamageType(Object finding) => switch (finding) {
-  DamageFinding(:final damageType) => damageType ?? 'Damage type not selected',
-  CompletedDamageFinding(:final damageType) => damageType,
-  _ => 'Damage type not selected',
+  DamageFinding(:final damageType) =>
+    damageType == null
+        ? 'damage type not selected'
+        : damageName(damageType).toLowerCase(),
+  CompletedDamageFinding(:final damageType) => damageName(
+    damageType,
+  ).toLowerCase(),
+  _ => 'damage type not selected',
 };
 
 String _summaryFindingId(Object finding) => switch (finding) {

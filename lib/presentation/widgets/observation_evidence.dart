@@ -46,7 +46,7 @@ class ObservationImageOverlay extends StatelessWidget {
               width: 4,
               height: 3,
               child: ColoredBox(
-                color: Colors.black12,
+                color: AppColors.tint,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Icon(Icons.image_not_supported_outlined),

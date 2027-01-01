@@ -51,7 +51,7 @@ void main() {
         find.text('Maximum cents must be at least minimum cents.'),
         findsOneWidget,
       );
-      expect(find.text('Override Repair Operation'), findsOneWidget);
+      expect(find.text('Override repair operation'), findsOneWidget);
       expect(find.text('Reviewed shop range.'), findsOneWidget);
 
       await tester.enterText(find.byKey(const Key('maximum-cents')), '20000');
@@ -62,12 +62,12 @@ void main() {
         find.text('Device storage is temporarily unavailable.'),
         findsWidgets,
       );
-      expect(find.text('Override Repair Operation'), findsOneWidget);
+      expect(find.text('Override repair operation'), findsOneWidget);
       expect(find.text('10000'), findsOneWidget);
       expect(find.text('Reviewed shop range.'), findsOneWidget);
       await tester.tap(find.byKey(const Key('submit-estimate-action')));
       await tester.pumpAndSettle();
-      expect(find.text('Override Repair Operation'), findsNothing);
+      expect(find.text('Override repair operation'), findsNothing);
       expect(find.text('CAD 100.00–200.00'), findsOneWidget);
     });
     testWidgets(
@@ -91,8 +91,8 @@ void main() {
         await tester.tap(find.byKey(const Key('recalculate-estimate')));
         await tester.pumpAndSettle();
 
-        expect(find.text('Draft Estimate'), findsOneWidget);
-        expect(find.text('Partial Estimate'), findsOneWidget);
+        expect(find.text('Review estimate'), findsOneWidget);
+        expect(find.text('Partial estimate'), findsOneWidget);
         expect(find.text('Repair left-front door'), findsOneWidget);
         expect(find.text('Supports 2 Confirmed Findings'), findsOneWidget);
         expect(find.text('Pricing unavailable'), findsOneWidget);
@@ -175,6 +175,10 @@ void main() {
         );
         expect(find.textContaining('Tax is excluded.'), findsOneWidget);
 
+        await tester.ensureVisible(
+          find.byKey(const Key('acknowledge-partial-estimate')),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('acknowledge-partial-estimate')));
         await tester.pumpAndSettle();
 

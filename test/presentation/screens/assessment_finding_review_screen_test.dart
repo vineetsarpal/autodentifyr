@@ -97,7 +97,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Dismiss Finding'), findsNothing);
+      expect(find.text('Dismiss finding'), findsNothing);
       final reflection = find.byKey(const Key('dismiss-reason-reflection'));
       expect(reflection, findsOneWidget);
       await tester.tap(reflection);
@@ -233,12 +233,12 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const Key('component-selector-Vehicle Component')),
+        find.byKey(const Key('component-selector-Vehicle component')),
         findsOneWidget,
       );
       expect(find.byKey(const Key('damage-type')), findsOneWidget);
 
-      await _selectComponent(tester, 'Vehicle Component', 'left-front door');
+      await _selectComponent(tester, 'Vehicle component', 'left-front door');
       await tester.enterText(find.byKey(const Key('damage-type')), 'dent');
       await tester.enterText(
         find.byKey(const Key('reason')),
@@ -327,7 +327,7 @@ void main() {
 
       expect(find.text('Review finding'), findsOneWidget);
       expect(
-        find.byKey(const Key('component-selector-Vehicle Component')),
+        find.byKey(const Key('component-selector-Vehicle component')),
         findsOneWidget,
       );
       expect(find.byKey(const Key('damage-type')), findsOneWidget);
@@ -345,7 +345,7 @@ void main() {
       expect(find.text('Review finding'), findsOneWidget);
       expect(
         find.descendant(
-          of: find.byKey(const Key('component-selector-Vehicle Component')),
+          of: find.byKey(const Key('component-selector-Vehicle component')),
           matching: find.text('Hood'),
         ),
         findsOneWidget,
@@ -496,12 +496,12 @@ void main() {
         expect(
           find.descendant(
             of: find.byType(AlertDialog),
-            matching: find.text('Add manual Finding'),
+            matching: find.text('Add finding'),
           ),
           findsOneWidget,
         );
         final componentSelector = find.byKey(
-          const Key('component-selector-Vehicle Component'),
+          const Key('component-selector-Vehicle component'),
         );
         expect(
           find.descendant(of: componentSelector, matching: find.text('Hood')),
@@ -528,7 +528,7 @@ void main() {
       );
       await tester.enterText(find.byKey(const Key('reason')), 'Manual review.');
 
-      await _selectComponent(tester, 'Vehicle Component', 'roof');
+      await _selectComponent(tester, 'Vehicle component', 'roof');
 
       expect(
         tester
@@ -553,7 +553,7 @@ void main() {
       );
       expect(
         find.descendant(
-          of: find.byKey(const Key('component-selector-Vehicle Component')),
+          of: find.byKey(const Key('component-selector-Vehicle component')),
           matching: find.text('Roof'),
         ),
         findsOneWidget,
@@ -665,7 +665,7 @@ void main() {
       expect(find.byType(InteractiveViewer), findsOneWidget);
       await tester.tap(find.byKey(const Key('close-model-evidence')));
       await tester.pumpAndSettle();
-      await _selectComponent(tester, 'Vehicle Component', 'left-front door');
+      await _selectComponent(tester, 'Vehicle component', 'left-front door');
       await tester.enterText(find.byKey(const Key('damage-type')), 'dent');
       await tester.enterText(
         find.byKey(const Key('reason')),
@@ -699,13 +699,13 @@ void main() {
       await tester.tap(find.byKey(const Key('focused-component')));
       await tester.pumpAndSettle();
       await tester.tap(
-        find.byKey(const Key('component-selector-Vehicle Component')),
+        find.byKey(const Key('component-selector-Vehicle component')),
       );
       await tester.pumpAndSettle();
 
       expect(find.text('No component selected'), findsOneWidget);
       expect(find.text('Suggested: Front bumper'), findsOneWidget);
-      expect(find.text('80.0% confidence'), findsOneWidget);
+      expect(find.text('80% confidence'), findsOneWidget);
     });
 
     testWidgets('Confirm presents detector candidates', (tester) async {
@@ -720,7 +720,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(
-        find.byKey(const Key('component-selector-Vehicle Component')),
+        find.byKey(const Key('component-selector-Vehicle component')),
       );
       await tester.pumpAndSettle();
       expect(find.text('Suggested components'), findsOneWidget);
@@ -746,7 +746,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(
-        find.byKey(const Key('component-selector-Vehicle Component')),
+        find.byKey(const Key('component-selector-Vehicle component')),
       );
       await tester.pumpAndSettle();
       expect(find.text('No component selected'), findsOneWidget);
@@ -766,7 +766,7 @@ void main() {
         find.byKey(const Key('confirm-and-next-proposed-observation-1')),
       );
       await tester.pumpAndSettle();
-      await _selectComponent(tester, 'Vehicle Component', 'left-front fender');
+      await _selectComponent(tester, 'Vehicle component', 'left-front fender');
       await tester.enterText(find.byKey(const Key('damage-type')), 'crease');
       await tester.enterText(
         find.byKey(const Key('reason')),
@@ -901,7 +901,7 @@ void main() {
       await tester.pump();
       await _tapVisible(tester, find.byKey(const Key('merge-selected')));
       await tester.pumpAndSettle();
-      await _selectComponent(tester, 'Vehicle Component', 'left-front door');
+      await _selectComponent(tester, 'Vehicle component', 'left-front door');
       await tester.enterText(
         find.byKey(const Key('damage-type')),
         'surface damage',
@@ -934,7 +934,7 @@ void main() {
       await _openFindingAction(tester, 'combined-finding', 'Split finding');
       await _selectComponent(
         tester,
-        'First Vehicle Component',
+        'First vehicle component',
         'left-front door',
       );
       await tester.enterText(find.byKey(const Key('part-1-type')), 'dent');
@@ -946,7 +946,7 @@ void main() {
       await _selectCapture(tester, 'capture-1', within: 'part-1-captures');
       await _selectComponent(
         tester,
-        'Second Vehicle Component',
+        'Second vehicle component',
         'left-front door',
       );
       await tester.enterText(find.byKey(const Key('part-2-type')), 'scratch');
@@ -1007,7 +1007,7 @@ void main() {
           find.byKey(const Key('confirm-and-next-proposed-observation-1')),
         );
         await tester.pumpAndSettle();
-        await _selectComponent(tester, 'Vehicle Component', 'left-front door');
+        await _selectComponent(tester, 'Vehicle component', 'left-front door');
         await tester.enterText(find.byKey(const Key('damage-type')), 'dent');
         await tester.enterText(find.byKey(const Key('reason')), 'Confirmed.');
         await tester.tap(find.byKey(const Key('submit-action')));

@@ -308,7 +308,7 @@ class _MapSurface extends StatelessWidget {
             children: [
               const Expanded(
                 child: Text(
-                  'Pinch to zoom. Tap a component to preview it.',
+                  'Tap a component. Pinch to zoom.',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -357,6 +357,8 @@ class _MapSurface extends StatelessWidget {
                             );
                             return GestureDetector(
                               behavior: HitTestBehavior.opaque,
+                              // Each part is its own button for screen readers.
+                              excludeFromSemantics: true,
                               onTapUp: (details) =>
                                   onTap(size, details.localPosition),
                               child: CustomPaint(
@@ -367,8 +369,9 @@ class _MapSurface extends StatelessWidget {
                                   findingCounts: findingCounts,
                                   onComponentSelected: onSelected,
                                   ink: theme.colorScheme.onSurface,
-                                  detail: theme.dividerColor,
+                                  detail: theme.colorScheme.outline,
                                   paper: theme.colorScheme.surface,
+                                  selection: theme.colorScheme.primary,
                                 ),
                                 child: const SizedBox.expand(),
                               ),
@@ -384,7 +387,7 @@ class _MapSurface extends StatelessWidget {
                   left: 0,
                   right: 0,
                   child: IgnorePointer(
-                    child: Center(child: _OrientationLabel('FRONT')),
+                    child: Center(child: _OrientationLabel('Front')),
                   ),
                 ),
                 const Positioned(
@@ -392,7 +395,7 @@ class _MapSurface extends StatelessWidget {
                   left: 0,
                   right: 0,
                   child: IgnorePointer(
-                    child: Center(child: _OrientationLabel('REAR')),
+                    child: Center(child: _OrientationLabel('Rear')),
                   ),
                 ),
                 const Positioned(
@@ -400,7 +403,7 @@ class _MapSurface extends StatelessWidget {
                   top: 0,
                   bottom: 0,
                   child: IgnorePointer(
-                    child: Center(child: _OrientationLabel('LEFT')),
+                    child: Center(child: _OrientationLabel('Left')),
                   ),
                 ),
                 const Positioned(
@@ -408,7 +411,7 @@ class _MapSurface extends StatelessWidget {
                   top: 0,
                   bottom: 0,
                   child: IgnorePointer(
-                    child: Center(child: _OrientationLabel('RIGHT')),
+                    child: Center(child: _OrientationLabel('Right')),
                   ),
                 ),
               ],
@@ -434,10 +437,9 @@ class _OrientationLabel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.2,
-        ),
+        style: Theme.of(
+          context,
+        ).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
       ),
     ),
   );
@@ -520,7 +522,7 @@ class _SelectionPanel extends StatelessWidget {
             ),
             if (suggestionConfidence != null)
               Text(
-                '${(suggestionConfidence! * 100).toStringAsFixed(1)}% confidence',
+                '${(suggestionConfidence! * 100).toStringAsFixed(0)}% confidence',
               ),
             TextButton(
               key: Key('candidate-component-${suggestion.wireValue}'),
@@ -535,8 +537,9 @@ class _SelectionPanel extends StatelessWidget {
             ),
             if (suggestionConfidence != null)
               Text(
-                '${(suggestionConfidence! * 100).toStringAsFixed(1)}% confidence',
+                '${(suggestionConfidence! * 100).toStringAsFixed(0)}% confidence',
               ),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -562,7 +565,7 @@ class _SelectionPanel extends StatelessWidget {
                     if (item.confidence != null)
                       '${(item.confidence! * 100).round()}% confidence',
                     '${item.evidenceCount} evidence ${item.evidenceCount == 1 ? 'item' : 'items'}',
-                  ].join(' • '),
+                  ].join(', '),
                 ),
                 trailing: onViewEvidence == null
                     ? null

@@ -16,6 +16,7 @@ import 'package:autodentifyr/presentation/screens/vehicle_component_picker_scree
 import 'package:autodentifyr/presentation/widgets/assessment_evidence_selector.dart';
 import 'package:autodentifyr/presentation/widgets/focused_finding_view.dart';
 import 'package:autodentifyr/presentation/widgets/observation_evidence.dart';
+import 'package:autodentifyr/presentation/widgets/page_layout.dart';
 import 'package:autodentifyr/presentation/widgets/vehicle_component_selector.dart';
 import 'package:autodentifyr/services/vehicle_component_detector_adapter.dart';
 
@@ -143,35 +144,16 @@ class _AssessmentFindingReviewScreenState
         : AssessmentProgress.fromAssessment(
             assessment,
           ).outstandingFor(AssessmentStage.findings);
-    return SafeArea(
-      minimum: const EdgeInsets.only(bottom: 16),
-      child: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                key: const Key('continue-assessment'),
-                style: FilledButton.styleFrom(minimumSize: const Size(64, 54)),
-                onPressed:
-                    state.phase == FindingReviewPhase.ready && remaining == 0
-                    ? widget.onContinue
-                    : null,
-                child: Text(
-                  isSaving
-                      ? 'Saving to device...'
-                      : remaining == 0
-                      ? 'Continue to severity'
-                      : 'Review ${remaining ?? 0} remaining',
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+    return PageAction(
+      buttonKey: const Key('continue-assessment'),
+      onPressed: state.phase == FindingReviewPhase.ready && remaining == 0
+          ? widget.onContinue
+          : null,
+      label: isSaving
+          ? 'Saving to device...'
+          : remaining == 0
+          ? 'Continue to severity'
+          : 'Review ${remaining ?? 0} remaining',
     );
   }
 
@@ -701,13 +683,13 @@ class _AssessmentFindingReviewScreenState
       fields: [
         _Field(
           'vehicleComponent',
-          'Vehicle Component',
+          'Vehicle component',
           'vehicle-component',
           (component ?? finding.vehicleComponentId)?.wireValue ?? '',
         ),
         _Field(
           'damageType',
-          'Damage Type',
+          'Damage type',
           'damage-type',
           finding.damageType ?? '',
         ),
@@ -734,18 +716,18 @@ class _AssessmentFindingReviewScreenState
 
   Future<void> _edit(DamageFinding finding) async {
     await _showFields(
-      title: 'Edit Finding',
+      title: 'Edit finding',
       finding: finding,
       fields: [
         _Field(
           'vehicleComponent',
-          'Vehicle Component',
+          'Vehicle component',
           'vehicle-component',
           finding.vehicleComponentId?.wireValue ?? '',
         ),
         _Field(
           'damageType',
-          'Damage Type',
+          'Damage type',
           'damage-type',
           finding.damageType ?? '',
         ),
@@ -773,7 +755,7 @@ class _AssessmentFindingReviewScreenState
 
   Future<void> _dismiss(DamageFinding finding) async {
     await _showFields(
-      title: 'Dismiss Finding',
+      title: 'Dismiss finding',
       fields: const [
         _Field('reason', 'Reason', 'reason'),
         _Field(
@@ -794,15 +776,15 @@ class _AssessmentFindingReviewScreenState
 
   Future<void> _addManual({VehicleComponentId? initialComponent}) async {
     await _showFields(
-      title: 'Add manual Finding',
+      title: 'Add finding',
       fields: [
         _Field(
           'vehicleComponent',
-          'Vehicle Component',
+          'Vehicle component',
           'vehicle-component',
           initialComponent?.wireValue ?? '',
         ),
-        const _Field('damageType', 'Damage Type', 'damage-type'),
+        const _Field('damageType', 'Damage type', 'damage-type'),
         const _Field('captures', 'Supporting Capture IDs', 'capture-ids'),
         const _Field(
           'observations',
@@ -951,7 +933,7 @@ class _AssessmentFindingReviewScreenState
 
   Future<void> _markUndetermined(DamageFinding finding) async {
     await _showFields(
-      title: 'Mark Undetermined',
+      title: 'Cannot determine',
       fields: const [
         _Field('reason', 'Reason', 'reason'),
         _Field(
@@ -972,10 +954,10 @@ class _AssessmentFindingReviewScreenState
 
   Future<void> _mergeSelected() async {
     await _showFields(
-      title: 'Merge Findings',
+      title: 'Merge findings',
       fields: const [
-        _Field('vehicleComponent', 'Vehicle Component', 'vehicle-component'),
-        _Field('damageType', 'Damage Type', 'damage-type'),
+        _Field('vehicleComponent', 'Vehicle component', 'vehicle-component'),
+        _Field('damageType', 'Damage type', 'damage-type'),
         _Field('reason', 'Reason', 'reason'),
         _Field(
           'override',
@@ -1010,10 +992,10 @@ class _AssessmentFindingReviewScreenState
 
   Future<void> _split(DamageFinding finding) async {
     await _showFields(
-      title: 'Split Finding',
+      title: 'Split finding',
       fields: const [
-        _Field('part1Component', 'First Vehicle Component', 'part-1-component'),
-        _Field('part1Type', 'First Damage Type', 'part-1-type'),
+        _Field('part1Component', 'First vehicle component', 'part-1-component'),
+        _Field('part1Type', 'First damage type', 'part-1-type'),
         _Field(
           'part1Observations',
           'First Observation IDs',
@@ -1022,10 +1004,10 @@ class _AssessmentFindingReviewScreenState
         _Field('part1Captures', 'First Capture IDs', 'part-1-captures'),
         _Field(
           'part2Component',
-          'Second Vehicle Component',
+          'Second vehicle component',
           'part-2-component',
         ),
-        _Field('part2Type', 'Second Damage Type', 'part-2-type'),
+        _Field('part2Type', 'Second damage type', 'part-2-type'),
         _Field(
           'part2Observations',
           'Second Observation IDs',
@@ -1176,40 +1158,32 @@ class _AssessmentFindingReviewScreenState
                                       ', ',
                                     ),
                               )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
+                            : LabeledField(
+                                label:
                                     requiredFields.contains(field.name) ||
-                                            (field.name == 'override' &&
-                                                overrideRequired)
-                                        ? '${field.label} *'
-                                        : field.label,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  TextFormField(
-                                    key: Key(field.keyName),
-                                    controller: controllers[field.name],
-                                    minLines: _isNoteField(field.name) ? 2 : 1,
-                                    maxLines: _isNoteField(field.name) ? 4 : 1,
-                                    keyboardType: _isNoteField(field.name)
-                                        ? TextInputType.multiline
-                                        : TextInputType.text,
-                                    textInputAction: _isNoteField(field.name)
-                                        ? TextInputAction.newline
-                                        : TextInputAction.next,
-                                    validator: (value) =>
-                                        (requiredFields.contains(field.name) ||
-                                                (field.name == 'override' &&
-                                                    overrideRequired)) &&
-                                            (value?.trim().isEmpty ?? true)
-                                        ? '${field.label} is required.'
-                                        : null,
-                                    decoration: InputDecoration(
-                                      hintText: field.label,
-                                    ),
-                                  ),
-                                ],
+                                        (field.name == 'override' &&
+                                            overrideRequired)
+                                    ? '${field.label} *'
+                                    : field.label,
+                                child: TextFormField(
+                                  key: Key(field.keyName),
+                                  controller: controllers[field.name],
+                                  minLines: _isNoteField(field.name) ? 2 : 1,
+                                  maxLines: _isNoteField(field.name) ? 4 : 1,
+                                  keyboardType: _isNoteField(field.name)
+                                      ? TextInputType.multiline
+                                      : TextInputType.text,
+                                  textInputAction: _isNoteField(field.name)
+                                      ? TextInputAction.newline
+                                      : TextInputAction.next,
+                                  validator: (value) =>
+                                      (requiredFields.contains(field.name) ||
+                                              (field.name == 'override' &&
+                                                  overrideRequired)) &&
+                                          (value?.trim().isEmpty ?? true)
+                                      ? '${field.label} is required.'
+                                      : null,
+                                ),
                               ),
                       ),
                     if (saveError != null)
@@ -1276,33 +1250,40 @@ class _AssessmentFindingReviewScreenState
               .firstOrNull
         : _captureById(assessment, observation.captureId);
     if (capture == null) return const Text('No supporting photo is available.');
+    void openPhoto() => observation == null
+        ? _showCaptureEvidence(capture)
+        : _showObservationEvidence(capture, observation);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Supporting photo • tap to zoom'),
+        const Text('Tap the photo to enlarge it.'),
         const SizedBox(height: 6),
-        InkWell(
-          key: Key('dialog-evidence-${finding.id}'),
-          onTap: () => observation == null
-              ? _showCaptureEvidence(capture)
-              : _showObservationEvidence(capture, observation),
-          child: SizedBox(
-            height: 150,
-            width: double.infinity,
-            child: observation == null
-                ? Image.file(
-                    File(capture.localPath),
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) =>
-                        const Icon(Icons.image_not_supported_outlined),
-                  )
-                : ObservationImageOverlay(
-                    capture: capture,
-                    observation: observation,
-                    imageKey: Key('dialog-evidence-image-${finding.id}'),
-                    boundsKey: Key('dialog-evidence-bounds-${finding.id}'),
-                    outlineColor: AppColors.surface,
-                  ),
+        Semantics(
+          button: true,
+          label: 'Enlarge photo',
+          onTap: openPhoto,
+          excludeSemantics: true,
+          child: InkWell(
+            key: Key('dialog-evidence-${finding.id}'),
+            onTap: openPhoto,
+            child: SizedBox(
+              height: 150,
+              width: double.infinity,
+              child: observation == null
+                  ? Image.file(
+                      File(capture.localPath),
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) =>
+                          const Icon(Icons.image_not_supported_outlined),
+                    )
+                  : ObservationImageOverlay(
+                      capture: capture,
+                      observation: observation,
+                      imageKey: Key('dialog-evidence-image-${finding.id}'),
+                      boundsKey: Key('dialog-evidence-bounds-${finding.id}'),
+                      outlineColor: AppColors.surface,
+                    ),
+            ),
           ),
         ),
       ],
