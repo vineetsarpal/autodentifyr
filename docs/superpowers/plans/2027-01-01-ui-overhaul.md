@@ -70,18 +70,18 @@
 
 ### Task 3: Photo results
 
-**Files:** Create `lib/models/photo_damage.dart`, `lib/presentation/widgets/photo_damage_markers.dart`, `lib/presentation/widgets/photo_results_view.dart`. Modify `single_image_screen.dart`. Delete `photo_detections_button.dart` and its test once the results list covers the same cases.
+**Files:** Create `lib/models/photo_damage.dart`, `lib/presentation/widgets/photo_damage_markers.dart`, `lib/presentation/widgets/photo_results_view.dart`, `lib/services/upright_photo.dart`. Modify `single_image_screen.dart`. Delete `photo_detections_button.dart` and its test once the results list covers the same cases.
 
 **Interfaces:**
 - Consumes: `NumberedMarker`.
-- Produces: `PhotoDamage({required String name, double? confidence, double? estimate, Rect? normalizedBox})` with `PhotoDamage.fromDetection(Map<String, dynamic>)`; `PhotoResultsView({required ImageProvider photo, required Size photoSize, required List<PhotoDamage> damages, required VoidCallback onAnotherPhoto, required VoidCallback onShare})`.
+- Produces: `PhotoDamage({required String name, double? confidence, double? estimate, Rect? box})` with `PhotoDamage.fromDetection(Map<String, dynamic>)`; `PhotoResultsView({required ImageProvider photo, required Size photoSize, required List<PhotoDamage> damages, required GlobalKey reportKey, required VoidCallback onAnotherPhoto, required ValueChanged<Rect> onShare, bool isSharing = false})`; `uprightPhoto(Uint8List)`, which turns a photo with a rotation tag upright before detection, because Android's detector ignores the tag.
 
-- [ ] **Step 1: Write failing tests.** Names and prices match today's mapping. Two detections give markers 1 and 2 and matching rows, and total `$750`. An unpriced type shows "Not priced" and the total reads "Rough total, 1 not priced". Zero detections reads "No damage detected. This does not rule out damage." and shows no total. "From fixed prices. Not a quote." and the misread note are visible. Edge and overlapping boxes keep markers inside the photo and at least 8 px apart where the photo has room.
-- [ ] **Step 2: Run them and see them fail.**
-- [ ] **Step 3: Build the view.** Use the original photo, not the annotated one. Remove the price and number drawing from the image code; keep orientation handling.
-- [ ] **Step 4: Keep sharing complete.** The shared image includes the photo, markers, the whole list, the total and the "Not a quote" line, even when the list is longer than the screen.
-- [ ] **Step 5: Add loading, analyzing and failed states.** A failed analysis offers "Try another photo".
-- [ ] **Step 6: Run the full checks, then check Live Detection on a real phone.**
+- [x] **Step 1: Write failing tests.** Names and prices match today's mapping. Two detections give markers 1 and 2 and matching rows, and total `$750`. An unpriced type shows "Not priced" and the total reads "Rough total, 1 not priced". Zero detections reads "No damage detected. This does not rule out damage." and shows no total. "From fixed prices. Not a quote." and the misread note are visible. Edge and overlapping boxes keep markers inside the photo and at least 8 px apart where the photo has room.
+- [x] **Step 2: Run them and see them fail.**
+- [x] **Step 3: Build the view.** Use the original photo, not the annotated one. Remove the price and number drawing from the image code; keep orientation handling.
+- [x] **Step 4: Keep sharing complete.** The shared image includes the photo, markers, the whole list, the total and the "Not a quote" line, even when the list is longer than the screen.
+- [x] **Step 5: Add loading, analyzing and failed states.** A failed analysis offers "Try another photo".
+- [x] **Step 6: Run the full checks, then check Live Detection on a real phone.**
 
 ### Task 4: Assessment Workspace list
 
