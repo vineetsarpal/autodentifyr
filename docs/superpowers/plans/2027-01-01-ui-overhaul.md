@@ -19,7 +19,7 @@
 - Touch targets at least 48 px. Text contrast at least 4.5:1. Color is never the only signal.
 - Works on small phones, landscape, tablets and 200% text.
 - Keep existing widget keys. Change a test only where wording or layout changes on purpose.
-- Each task is one branch and one pull request with before and after screenshots.
+- The whole overhaul is one branch (`feature/ui-overhaul`) and one pull request, with at least one focused commit per task.
 - Screen tests pump screens with `theme: AppTheme.light`. Without it they miss layout breaks that the app's own text sizes cause.
 - Every task ends with `dart format lib test`, `flutter analyze` and the full test suite, all clean.
 
@@ -62,11 +62,11 @@
 
 **Interfaces:** Consumes `VehicleDamageDiagram`, `AppThemeColors`.
 
-- [ ] **Step 1: Write failing tests.** Home shows "What would you like to do?", then Analyze Photo and Live Detection, then Assessment Workspace with one "New" pill and no "BETA". No all-caps section labels. Sign out has the tooltip "Sign out". At 320 px and 200% text there is no overflow, the tiles stack, and all three choices can be scrolled to. Login at the same size has no overflow in both sign-in and sign-up modes.
-- [ ] **Step 2: Run them and see them fail.**
-- [ ] **Step 3: Rebuild Home** to the mockup. The horizontal car is `VehicleDamageDiagram` in a `RotatedBox`, without a semantic label, centered in the space above the text.
-- [ ] **Step 4: Restyle login** from the theme: no gradient, no fixed colors, "Log in" and "Create account" in sentence case. Sign-in behavior is unchanged.
-- [ ] **Step 5: Run the full checks, including both screens on a simulator.**
+- [x] **Step 1: Write failing tests.** Home shows "What would you like to do?", then Analyze Photo and Live Detection, then Assessment Workspace with one "New" pill and no "BETA". No all-caps section labels. Sign out has the tooltip "Sign out". At 320 px and 200% text there is no overflow, the tiles stack, and all three choices can be scrolled to. Login at the same size has no overflow in both sign-in and sign-up modes.
+- [x] **Step 2: Run them and see them fail.**
+- [x] **Step 3: Rebuild Home** to the mockup. The horizontal car is `VehicleDamageDiagram` in a `RotatedBox`, without a semantic label, centered in the space above the text.
+- [x] **Step 4: Restyle login** from the theme: no gradient, no fixed colors, "Sign in" and "Create account" in sentence case, matching "Sign out" on Home. Sign-in behavior is unchanged.
+- [x] **Step 5: Run the full checks, including both screens on a simulator.**
 
 ### Task 3: Photo results
 

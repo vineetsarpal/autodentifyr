@@ -32,8 +32,8 @@ This would be a failure: a prettier app where an existing action is harder to fi
 
 ## Approaches considered
 
-1. **Theme first, then screen by screen (recommended).** Each step is a small pull request that leaves the app usable. For a while, old and new layouts sit side by side.
-2. **Rebuild all screens in one branch.** No mixed state, but a very large review and late discovery of problems.
+1. **Theme first, then screen by screen (recommended).** Each step is its own commit that leaves the app usable, all in one pull request so `main` never mixes old and new layouts.
+2. **Rebuild all screens at once.** No steps to review or test separately, and late discovery of problems.
 3. **Theme change only.** Cheapest, but keeps the covered damage, the plain list and the small evidence thumbnail.
 
 The look was picked from three directions (A, B and C). The build order above is a recommendation that this document's approval would settle.
@@ -119,7 +119,7 @@ Login, Live Detection, evidence, severity, estimate, completion and the componen
 5. Finding Review.
 6. Accessibility and consistency pass, with Impeccable used for the critique.
 
-Each step is its own pull request with before and after screenshots.
+All steps go into one pull request, with before and after screenshots.
 
 ## Testing
 

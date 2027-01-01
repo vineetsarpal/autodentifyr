@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:autodentifyr/models/assessment.dart';
 import 'package:autodentifyr/presentation/bloc/auth/auth_bloc.dart';
-import 'package:autodentifyr/presentation/screens/home_screen.dart';
 import 'package:autodentifyr/presentation/screens/login_screen.dart';
 import 'package:autodentifyr/presentation/widgets/assessment_evidence_selector.dart';
 import 'package:autodentifyr/presentation/widgets/control_button.dart';
@@ -291,28 +290,26 @@ void main() {
       );
     }
 
-    testWidgets('home and login retain 100px logos with DPR-scaled decoding', (
+    testWidgets('login keeps its 76px logo with DPR-scaled decoding', (
       tester,
     ) async {
       final bloc = AuthBloc(_AuthService());
       addTearDown(bloc.close);
-      for (final screen in [const HomeScreen(), const LoginScreen()]) {
-        await tester.pumpWidget(
-          _app(3, BlocProvider.value(value: bloc, child: screen)),
-        );
-        final logo = tester.widget<Image>(
-          find.descendant(
-            of: find.byType(DisplaySizedAssetImage),
-            matching: find.byType(Image),
-          ),
-        );
-        final provider = logo.image as ResizeImage;
-        expect((logo.width, logo.height), (100, 100));
-        expect((provider.width, provider.height), (300, 300));
-        final decoded = await _decode(tester, provider);
-        expect((decoded.width, decoded.height), (300, 300));
-        expect(tester.takeException(), isNull);
-      }
+      await tester.pumpWidget(
+        _app(3, BlocProvider.value(value: bloc, child: const LoginScreen())),
+      );
+      final logo = tester.widget<Image>(
+        find.descendant(
+          of: find.byType(DisplaySizedAssetImage),
+          matching: find.byType(Image),
+        ),
+      );
+      final provider = logo.image as ResizeImage;
+      expect((logo.width, logo.height), (76, 76));
+      expect((provider.width, provider.height), (228, 228));
+      final decoded = await _decode(tester, provider);
+      expect((decoded.width, decoded.height), (228, 228));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets(

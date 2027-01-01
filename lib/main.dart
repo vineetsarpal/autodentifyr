@@ -38,7 +38,7 @@ class MyApp extends StatelessWidget {
             if (state is AuthUnauthenticated) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Logged out successfully'),
+                  content: Text('Signed out'),
                   duration: Duration(seconds: 2),
                 ),
               );

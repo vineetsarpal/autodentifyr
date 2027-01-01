@@ -29,6 +29,9 @@ class VehicleDamageDiagram extends StatelessWidget {
     this.semanticLabel,
   });
 
+  /// Width divided by height.
+  static final double aspectRatio = _bounds.width / _bounds.height;
+
   final Set<VehicleComponentId> damaged;
 
   /// The component that carries [number].
@@ -42,7 +45,7 @@ class VehicleDamageDiagram extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final diagram = AspectRatio(
-      aspectRatio: _bounds.width / _bounds.height,
+      aspectRatio: aspectRatio,
       child: LayoutBuilder(
         builder: (context, constraints) => Stack(
           clipBehavior: Clip.none,
