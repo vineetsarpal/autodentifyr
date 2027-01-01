@@ -113,7 +113,7 @@ class _SingleImageScreenState extends State<SingleImageScreen> {
 
     setState(() => _stage = _Stage.analyzing);
     try {
-      final photo = await compute(uprightPhoto, picked);
+      final photo = await uprightPhotoInBackground(picked);
       final size = await _sizeOf(photo);
       final result = await _predict!(photo);
       final boxes = result['boxes'];

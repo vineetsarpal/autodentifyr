@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 
 /// Turns a photo upright when it relies on a rotation tag.
@@ -10,9 +9,8 @@ import 'package:image/image.dart' as img;
 ///
 /// Returns the same bytes when there is nothing to turn.
 Uint8List uprightPhoto(Uint8List bytes) {
+  if (!_needsTurning(bytes)) return bytes;
   try {
-    final orientation = img.decodeJpgExif(bytes)?.imageIfd.orientation ?? 1;
-    if (orientation == 1) return bytes;
     final photo = img.decodeJpg(bytes);
     if (photo == null) return bytes;
     return img.encodeJpg(img.bakeOrientation(photo), quality: 95);
@@ -21,5 +19,19 @@ Uint8List uprightPhoto(Uint8List bytes) {
   } on Error {
     // The decoder throws range errors on malformed data.
     return bytes;
+  }
+}
+
+/// [uprightPhoto] without blocking the screen while a photo is turned.
+Future<Uint8List> uprightPhotoInBackground(Uint8List bytes) async =>
+    _needsTurning(bytes) ? compute(uprightPhoto, bytes) : bytes;
+
+bool _needsTurning(Uint8List bytes) {
+  try {
+    return (img.decodeJpgExif(bytes)?.imageIfd.orientation ?? 1) != 1;
+  } on Exception {
+    return false;
+  } on Error {
+    return false;
   }
 }

@@ -7,6 +7,7 @@ import 'package:autodentifyr/services/model_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:ultralytics_yolo/yolo.dart';
 
 void main() {
@@ -106,6 +107,23 @@ void main() {
         expect(predict['iouThreshold'], 0.7);
       },
     );
+    test(
+      'a photo stored sideways is turned upright before detection',
+      () async {
+        final sideways = img.Image(width: 40, height: 20)
+          ..exif.imageIfd.orientation = 6;
+        final yolo = _Yolo();
+        final service = YoloEvidenceInferenceService(
+          modelManager: _ModelManager(),
+          createYolo: (_) => yolo,
+        );
+        addTearDown(service.dispose);
+        await service.analyze(img.encodeJpg(sideways));
+        final seen = img.decodeJpg(yolo.inputs.single)!;
+        expect((seen.width, seen.height), (20, 40));
+      },
+    );
+
     test(
       'loads lazily once and preserves predictions and observation mapping',
       () async {

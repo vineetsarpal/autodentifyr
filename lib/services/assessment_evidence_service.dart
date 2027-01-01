@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:autodentifyr/services/upright_photo.dart';
 import 'package:autodentifyr/models/assessment.dart';
 import 'package:autodentifyr/models/models.dart';
 import 'package:autodentifyr/services/model_manager.dart';
@@ -219,8 +220,10 @@ class YoloEvidenceInferenceService implements EvidenceInferenceService {
 
   Future<EvidenceInferenceResult> _analyze(Uint8List bytes) async {
     final loaded = _loadedModel ??= await _loadModel();
+    // Detections are saved as positions on the photo as it is displayed.
+    final upright = await uprightPhotoInBackground(bytes);
     final result = await loaded.yolo.predict(
-      bytes,
+      upright,
       iouThreshold: photoIouThreshold,
     );
     final rawDetections = result['detections'] ?? result['boxes'];
