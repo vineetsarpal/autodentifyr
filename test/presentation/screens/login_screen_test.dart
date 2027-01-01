@@ -56,6 +56,19 @@ void main() {
     expect(service.calls.last, 'signUp a@example.com');
   });
 
+  testWidgets('centers the logo, name and tagline', (tester) async {
+    await pumpLogin(tester);
+    expect(tester.getCenter(find.byType(ClipRRect).first).dx, 195);
+    expect(
+      tester.getCenter(find.text('AutoDentifyr')).dx,
+      moreOrLessEquals(195, epsilon: .5),
+    );
+    expect(
+      tester.widget<Text>(find.text('Damage decoded')).textAlign,
+      TextAlign.center,
+    );
+  });
+
   testWidgets('asks for an email before resetting a password', (tester) async {
     final service = await pumpLogin(tester);
     await tester.tap(find.text('Forgot password?'));
