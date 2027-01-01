@@ -1,3 +1,4 @@
+import 'package:autodentifyr/core/theme/app_colors.dart';
 import 'package:autodentifyr/models/vehicle_component.dart';
 import 'package:autodentifyr/presentation/models/vehicle_finding_map_item.dart';
 import 'package:autodentifyr/presentation/screens/vehicle_component_map_screen.dart';
@@ -142,6 +143,27 @@ void main() {
     await tester.tap(find.byKey(const Key('cancel-component-map')));
     await tester.pumpAndSettle();
     expect(accepted, isNull);
+  });
+
+  testWidgets('the selected part is red, as on the other car diagrams', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: VehicleComponentMapScreen(
+          items: [],
+          initialComponent: VehicleComponentId.hood,
+          returnOnTap: true,
+        ),
+      ),
+    );
+    final painter = tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<VehicleFindingsMapGeometry>()
+        .single;
+    expect(painter.selectedComponent, VehicleComponentId.hood);
+    expect(painter.selection, AppColors.damage);
   });
 
   testWidgets('returns the tapped part at once when asked to', (tester) async {

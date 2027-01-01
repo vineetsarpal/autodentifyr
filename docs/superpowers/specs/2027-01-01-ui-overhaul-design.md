@@ -93,7 +93,7 @@ Colors live in the theme's color scheme, with a small theme extension for damage
 - The diagram is the same top-down map used in the list and on the existing vehicle map screen. There are no front, side or rear views: the photo shows the damage itself, and the diagram only has to show where it is.
 - The component is filled and carries the finding's number, so thin parts such as bumpers and headlights are easy to spot. It reuses the top view of `VehicleMapGeometry`, which already places left and right correctly. Tapping it opens the existing vehicle map, where tapping a part picks it and returns.
 - With large text or on a narrow phone, the component and damage type move below the diagram. Likely parts go above it instead, so they can be answered without scrolling.
-- With no component yet, the diagram is blank and the field reads "Choose component". When the detector names a few possible parts, they are buttons: "Which fender?", "Left front", "Right front", "Another part".
+- With no component yet, the diagram is blank and the field reads "Choose component". When the detector names a few possible parts, they are buttons: "Which fender?", "Left front", "Right front", "Another part". Left parts are on the left and right parts on the right, as on the car. The enlarged map also shows the selected part in red.
 - The damage type is picked from a short list. "Something else" opens the full form, which is also in the finding's menu as "Review details".
 - Picks are saved only by "Confirm and next". Picking just the part records a reason automatically. Changing the damage type still asks for one.
 - With no damage type yet, the heading reads "What damage is this?"

@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:autodentifyr/core/theme/theme.dart';
 import 'package:autodentifyr/models/assessment.dart';
 import 'package:autodentifyr/models/vehicle_component.dart';
@@ -144,8 +146,16 @@ void main() {
     expect(calls, ['right_front_fender', 'map']);
 
     List<String?> selected() => [
-      for (final chip in tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)))
-        if (chip.selected) (chip.label as Text).data,
+      for (final answer in [
+        'Left front',
+        'Right front',
+        'Roof',
+        'Another part',
+      ])
+        if (find.text(answer).evaluate().isNotEmpty &&
+            tester.getSemantics(find.text(answer)).flagsCollection.isSelected ==
+                Tristate.isTrue)
+          answer,
     ];
     expect(selected(), isEmpty);
 
@@ -156,6 +166,42 @@ void main() {
     await pump(tester, component: VehicleComponentId.roof, likely: fenders);
     expect(selected(), ['Roof']);
     expect(find.text('Another part'), findsOneWidget);
+  });
+
+  testWidgets('doors are laid out like the car', (tester) async {
+    for (final (size, scale) in [
+      (const Size(412, 915), 1.0),
+      (const Size(360, 740), 1.0),
+      (const Size(320, 568), 2.0),
+    ]) {
+      await pump(
+        tester,
+        component: null,
+        likely: const [
+          VehicleComponentId.leftFrontDoor,
+          VehicleComponentId.leftRearDoor,
+          VehicleComponentId.rightFrontDoor,
+          VehicleComponentId.rightRearDoor,
+        ],
+        size: size,
+        textScale: scale,
+      );
+      expect(tester.takeException(), isNull);
+      Rect door(String id) =>
+          tester.getRect(find.byKey(Key('likely-component-${id}_door')));
+      final leftFront = door('left_front');
+      final rightFront = door('right_front');
+      final leftRear = door('left_rear');
+      final rightRear = door('right_rear');
+      expect(rightFront.top, leftFront.top);
+      expect(rightFront.width, moreOrLessEquals(leftFront.width));
+      expect(rightFront.height, moreOrLessEquals(leftFront.height));
+      expect(rightFront.left, greaterThan(leftFront.right));
+      expect(leftRear.top, greaterThan(leftFront.bottom));
+      expect(leftRear.left, leftFront.left);
+      expect(rightRear.top, leftRear.top);
+      expect(rightRear.left, moreOrLessEquals(rightFront.left));
+    }
   });
 
   testWidgets('likely parts come before the car on a small phone', (

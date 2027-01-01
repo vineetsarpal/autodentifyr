@@ -284,7 +284,7 @@ class _FocusedFindingViewState extends State<FocusedFindingView> {
     return Row(
       children: [
         map,
-        const SizedBox(width: 24),
+        SizedBox(width: widget.likelyComponents.isEmpty ? 24 : 16),
         Expanded(child: fields),
       ],
     );
@@ -294,72 +294,118 @@ class _FocusedFindingViewState extends State<FocusedFindingView> {
     final likely = widget.likelyComponents;
     final component = widget.component;
     final (:question, :answers) = componentQuestion(likely);
+    final rows = _rowsBySide(likely);
     return Padding(
       key: const Key('likely-components'),
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(question, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final (index, id) in likely.indexed)
-                _AnswerChip(
-                  key: Key('likely-component-${id.wireValue}'),
-                  label: answers[index],
-                  semanticsLabel: VehicleComponentCatalog.byId(id).label,
-                  selected: id == component,
-                  onTap: () => widget.onChooseComponent(id),
+          for (final row in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 8,
+                  children: [
+                    for (final id in row)
+                      Expanded(
+                        child: _AnswerButton(
+                          key: Key('likely-component-${id.wireValue}'),
+                          label: answers[likely.indexOf(id)],
+                          semanticsLabel: VehicleComponentCatalog.byId(
+                            id,
+                          ).label,
+                          selected: id == component,
+                          onTap: () => widget.onChooseComponent(id),
+                        ),
+                      ),
+                  ],
                 ),
-              // Picked on the map, so it has no button of its own yet.
-              if (component != null && !likely.contains(component))
-                _AnswerChip(
-                  label: VehicleComponentCatalog.byId(component).label,
-                  semanticsLabel: VehicleComponentCatalog.byId(component).label,
-                  selected: true,
-                  onTap: widget.onOpenMap,
-                ),
-              _AnswerChip(
-                key: const Key('another-part'),
-                label: 'Another part',
-                semanticsLabel: 'Another part',
-                selected: false,
-                onTap: widget.onOpenMap,
               ),
-            ],
+            ),
+          // Picked on the map, so it has no button of its own yet.
+          if (component != null && !likely.contains(component)) ...[
+            _AnswerButton(
+              label: VehicleComponentCatalog.byId(component).label,
+              selected: true,
+              onTap: widget.onOpenMap,
+            ),
+            const SizedBox(height: 8),
+          ],
+          _AnswerButton(
+            key: const Key('another-part'),
+            label: 'Another part',
+            onTap: widget.onOpenMap,
           ),
         ],
       ),
     );
   }
+
+  /// Left parts on the left and right parts on the right, as on the car.
+  /// Parts that do not pair up get a row each.
+  static List<List<VehicleComponentId>> _rowsBySide(
+    List<VehicleComponentId> parts,
+  ) {
+    List<VehicleComponentId> on(String side) => [
+      for (final id in parts)
+        if (VehicleComponentCatalog.byId(id).label.startsWith('$side ')) id,
+    ];
+    final left = on('Left');
+    final right = on('Right');
+    if (left.length != right.length ||
+        left.length + right.length != parts.length) {
+      return [
+        for (final id in parts) [id],
+      ];
+    }
+    return [
+      for (final (index, id) in left.indexed) [id, right[index]],
+    ];
+  }
 }
 
-/// A choice that is easy to hit with one hand.
-class _AnswerChip extends StatelessWidget {
-  const _AnswerChip({
+/// A choice that is easy to hit with one hand, and fills the width it is given.
+class _AnswerButton extends StatelessWidget {
+  const _AnswerButton({
     super.key,
     required this.label,
-    required this.semanticsLabel,
-    required this.selected,
     required this.onTap,
+    this.semanticsLabel,
+    this.selected = false,
   });
 
   final String label;
-  final String semanticsLabel;
+  final String? semanticsLabel;
   final bool selected;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => ChoiceChip(
-    label: Text(label, semanticsLabel: semanticsLabel),
-    labelStyle: Theme.of(context).textTheme.titleSmall,
-    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-    selected: selected,
-    onSelected: (_) => onTap(),
-  );
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return MergeSemantics(
+      child: Semantics(
+        selected: selected,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            backgroundColor: selected ? scheme.primary : null,
+            foregroundColor: selected ? scheme.onPrimary : scheme.onSurface,
+          ),
+          onPressed: onTap,
+          child: Text(
+            label,
+            semanticsLabel: semanticsLabel,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _EditableField extends StatelessWidget {

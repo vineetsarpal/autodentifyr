@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../models/vehicle_component.dart';
 import '../models/vehicle_finding_map_item.dart';
 import '../widgets/vehicle_findings_map_geometry.dart';
@@ -382,7 +383,7 @@ class _MapSurface extends StatelessWidget {
                                   ink: theme.colorScheme.onSurface,
                                   detail: theme.colorScheme.outline,
                                   paper: theme.colorScheme.surface,
-                                  selection: theme.colorScheme.primary,
+                                  selection: AppThemeColors.of(context).damage,
                                 ),
                                 child: const SizedBox.expand(),
                               ),
