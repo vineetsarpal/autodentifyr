@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:autodentifyr/core/theme/app_colors.dart';
 import 'package:autodentifyr/models/assessment.dart';
 import 'package:autodentifyr/presentation/bloc/auth/auth_bloc.dart';
 import 'package:autodentifyr/presentation/screens/login_screen.dart';
@@ -312,7 +311,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('loading logo keeps its tint and size', (tester) async {
+    testWidgets('loading logo keeps its own colors and size', (tester) async {
       await tester.pumpWidget(
         _app(
           3,
@@ -326,7 +325,12 @@ void main() {
       final provider = widget.image as ResizeImage;
       expect((widget.width, widget.height), (120, 120));
       expect((provider.width, provider.height), (360, 360));
-      expect(widget.color, AppColors.surface);
+      // A tint would paint the whole logo one flat color.
+      expect(widget.color, isNull);
+      expect(
+        (provider.imageProvider as AssetImage).assetName,
+        'assets/app_icon_foreground.png',
+      );
       expect(find.text('50.0%'), findsOneWidget);
     });
   });
