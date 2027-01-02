@@ -174,7 +174,7 @@ class _SingleImageScreenState extends State<SingleImageScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Analyze Photo')),
+    appBar: AppBar(title: const Text('Photo Analysis')),
     body: _stage == _Stage.results
         ? PhotoResultsView(
             photo: _photo!,

@@ -43,6 +43,7 @@ flutter:
 
   assets:
     - assets/app_icon.png
+    - assets/app_icon_foreground.png
     - assets/vehicle_components/vehicle_component_geometry.v1.json
     # Keep local iOS model archives available to ModelManager's asset fallback.
     - assets/models/
@@ -71,5 +72,5 @@ flutter_launcher_icons:
   image_path: "assets/app_icon.png"
   min_sdk_android: 21
   adaptive_icon_background: "#0D263D"
-  adaptive_icon_foreground: "assets/app_icon.png"
+  adaptive_icon_foreground: "assets/app_icon_foreground.png"
   remove_alpha_ios: true

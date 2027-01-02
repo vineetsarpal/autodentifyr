@@ -83,8 +83,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
+        Center(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(18),
             child: const DisplaySizedAssetImage(
@@ -100,12 +99,11 @@ class _LoginScreenState extends State<LoginScreen> {
           // One word, so large text shrinks to fit instead of breaking it.
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
             child: Text('AutoDentifyr', style: textTheme.displaySmall),
           ),
         ),
         const SizedBox(height: 4),
-        Text('Damage decoded', style: mutedText),
+        Text('Damage decoded', style: mutedText, textAlign: TextAlign.center),
         const SizedBox(height: 32),
         _textField(
           controller: _emailController,

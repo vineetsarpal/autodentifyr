@@ -61,19 +61,11 @@ class HomeScreen extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.textScalerOf(context).scale(300),
-            ),
-            child: Semantics(
-              header: true,
-              child: Text(
-                'What would you like to do?',
-                style: Theme.of(context).textTheme.displaySmall,
-              ),
-            ),
+        Semantics(
+          header: true,
+          child: Text(
+            'Decode the damage',
+            style: Theme.of(context).textTheme.displaySmall,
           ),
         ),
         const SizedBox(height: 24),
@@ -88,7 +80,7 @@ class HomeScreen extends StatelessWidget {
     final minHeight = (available.height * .28).clamp(150.0, 212.0);
     final photo = _QuickChoice(
       icon: Icons.image_outlined,
-      title: 'Analyze Photo',
+      title: 'Photo Analysis',
       description: 'Check one image for visible damage',
       minHeight: minHeight,
       onTap: () => Navigator.of(context).push(

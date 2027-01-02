@@ -9,13 +9,11 @@ class DisplaySizedAssetImage extends StatelessWidget {
     required this.asset,
     required this.width,
     required this.height,
-    this.color,
   });
 
   final String asset;
   final double width;
   final double height;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -31,7 +29,6 @@ class DisplaySizedAssetImage extends StatelessWidget {
         ),
         width: width,
         height: height,
-        color: color,
       );
     },
   );

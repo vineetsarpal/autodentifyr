@@ -25,11 +25,10 @@ class ModelLoadingOverlay extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            DisplaySizedAssetImage(
-              asset: 'assets/app_icon.png',
+            const DisplaySizedAssetImage(
+              asset: 'assets/app_icon_foreground.png',
               width: 120,
               height: 120,
-              color: AppColors.surface,
             ),
             const SizedBox(height: 16),
             Text('Damage decoded', style: textTheme.titleLarge),

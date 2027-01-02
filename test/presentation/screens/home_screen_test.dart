@@ -34,8 +34,8 @@ void main() {
   ) async {
     await pumpHome(tester);
 
-    final question = find.text('What would you like to do?');
-    final photo = find.text('Analyze Photo');
+    final question = find.text('Decode the damage');
+    final photo = find.text('Photo Analysis');
     final live = find.text('Live Detection');
     final workspace = find.text('Assessment Workspace');
     expect(
@@ -68,7 +68,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpHome(tester);
     for (final label in [
-      'Analyze Photo',
+      'Photo Analysis',
       'Live Detection',
       'Assessment Workspace',
     ]) {
@@ -112,7 +112,7 @@ void main() {
       await pumpHome(tester, size: size, textScale: scale);
       expect(tester.takeException(), isNull);
       for (final label in [
-        'Analyze Photo',
+        'Photo Analysis',
         'Live Detection',
         'Assessment Workspace',
       ]) {
@@ -122,7 +122,7 @@ void main() {
       }
       if (scale > 1.3) {
         expect(
-          tester.getTopLeft(find.text('Analyze Photo')).dy,
+          tester.getTopLeft(find.text('Photo Analysis')).dy,
           lessThan(tester.getTopLeft(find.text('Live Detection')).dy),
         );
       }
